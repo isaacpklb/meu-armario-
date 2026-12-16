@@ -141,6 +141,33 @@ button,label,.card{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 .rec .opts button{min-height:64px;padding:3px}
 .cat h3 button{margin-left:auto;min-height:36px;padding:4px 14px;font-size:13px}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
+/* tamanho maior */
+body{font-size:18px}
+h3{font-size:18px}
+button,.btn{font-size:17px;min-height:50px;padding:12px 22px}
+input,select{font-size:17px!important;min-height:52px;padding:12px 18px}
+label.chip{font-size:16px;min-height:46px;padding:9px 18px}
+.chips{gap:9px}
+.lbl{font-size:15px}
+.grid{gap:12px}
+.card{padding:7px}
+.card .tx{font-size:15px;padding:9px 6px 4px}
+.card .tx b{font-size:17px}
+.tag{font-size:13px;padding:5px 11px}
+.jump button{font-size:16px;min-height:46px;padding:8px 17px}
+.cat h3{font-size:22px}
+.cat h3 small{font-size:15px}
+.wx b{font-size:28px;min-width:74px}
+.look{padding:16px}
+.look .pcs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.look figure{font-size:14px}
+.look h3{font-size:20px}
+.look .hd button{font-size:15px;min-height:42px}
+.look p{font-size:16px}
+.talk>div{font-size:16px}.talk b{font-size:20px}
+#micBtn{width:80px;height:80px;min-height:80px}
+.rec .card{grid-template-columns:110px minmax(0,1fr)}
+.top .stats{font-size:16px}
 </style>
 </head>
 <body>
@@ -926,7 +953,7 @@ function resetVP(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT
 document.addEventListener("focusout",()=>setTimeout(resetVP,80));
 window.visualViewport&&visualViewport.addEventListener("resize",()=>setTimeout(resetVP,80));
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-16i";
+const VER="2026-12-16j";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
