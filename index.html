@@ -600,39 +600,101 @@ $("gps").onclick=()=>{
 const ctx=()=>({occ:val("occ")||"casual",t:+temp.value,cond:val("cond")||"sol"});
 /* ---------- motor de looks ---------- */
 const target=t=>t>=26?1:t>=18?2:3;
-function pool(cat,occ){const all=state.items.filter(i=>i.cat===cat&&ready(i));const ok=all.filter(i=>!i.occ?.length||i.occ.includes(occ));return ok.length?ok:all.map(i=>({...i,off:1}))}
+const soft=(arr,fn)=>{const f=arr.filter(fn);return f.length?f:arr};
+/* formalidade da peça pelas ocasiões dela: 0 esporte/praia, 1 casual, 2 arrumado, 3 social */
+const formal=p=>{const o=p.occ||[];if(o.includes("formal"))return 3;if(o.includes("trabalho"))return 2.2;if(o.includes("festa")||o.includes("encontro"))return 1.6;if(o.includes("casual"))return 1;return o.length?0.4:1.2};
+function pool(cat,occ,t,cond){
+  const tw=target(t);
+  let all=state.items.filter(i=>i.cat===cat&&ready(i));
+  if(tw===1){all=soft(all,i=>i.warm!==3&&i.type!=="moletom");if(cat==="top")all=soft(all,i=>i.warm===1)}
+  if(tw===2)all=soft(all,i=>i.warm!==3||cat==="outer");
+  if(tw===3&&cat!=="outer"&&cat!=="shoes")all=soft(all,i=>i.warm!==1);
+  if(tw===3&&cat==="bottom")all=soft(all,i=>i.type!=="short");
+  if(cond==="chuva"&&cat==="shoes")all=soft(all,i=>i.warm!==1);
+  const ok=all.filter(i=>!i.occ?.length||i.occ.includes(occ));
+  return ok.length?ok:all.map(i=>({...i,off:1}));
+}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-function score(parts,t,cond){
+function score(parts,t,cond,occ){
   let s=0;const tw=target(t);
-  parts.forEach(p=>{if(p.off)s-=4;if(p.cat!=="acc"&&p.cat!=="shoes")s-=Math.abs(p.warm-tw)*2.5;if(p.cat==="shoes"&&tw===3&&p.warm===1)s-=3});
+  parts.forEach(p=>{if(p.off)s-=4;if(p.cat!=="shoes")s-=Math.abs(p.warm-tw)*2.5;if(p.cat==="shoes"&&tw===3&&p.warm===1)s-=3});
+  /* tudo no mesmo nível: nada de camisa social com bermuda de praia */
+  const f=parts.map(formal);const spread=Math.max(...f)-Math.min(...f);if(spread>1.2)s-=(spread-1.2)*4;
+  const want={formal:3,trabalho:2.2,festa:1.8,encontro:1.6,casual:1,praia:0.4,academia:0.4}[occ]??1;
+  s-=Math.abs(f.reduce((a,b)=>a+b,0)/f.length-want)*1.5;
   const loud=[...new Set(parts.filter(p=>!colorOf(p.color)[2]).map(p=>p.color))];
   if(loud.length>2)s-=4*(loud.length-2);
   if(loud.includes("estampado")&&loud.length>1)s-=3;
   if(loud.length===1)s+=1;
+  const c=parts.filter(p=>p.cat!=="shoes").map(p=>p.color);if(c.length>1&&new Set(c).size===1&&!["jeans"].includes(c[0]))s-=1.5;
   if(cond==="chuva"&&parts.some(p=>p.cat==="outer"))s+=1.5;
-  return s+Math.random()*1.5;
+  return s+Math.random()*1.2;
 }
-/* locked: peças fixas (do editor). Gera opções respeitando o que está travado */
-function build(occ,t,cond,locked=[],want=4){
-  const P=Object.fromEntries(CATS.map(([c])=>[c,pool(c,occ)]));
-  const L=Object.fromEntries(locked.map(p=>[p.cat,p]));
-  const get=c=>L[c]||pick(P[c]);
-  let bases=[];
-  if(L.dress)bases=["d"];else if(L.top||L.bottom)bases=["tb"];else{if(P.top.length&&P.bottom.length)bases.push("tb");if(P.dress.length)bases.push("d")}
-  if(bases[0]==="tb"&&!(L.top||P.top.length)||bases[0]==="tb"&&!(L.bottom||P.bottom.length))return null;
+/* looks só com roupas: cima + baixo (ou vestido) + calçado, casaco só quando o clima pede */
+function build(occ,t,cond,want=4){
+  const P=Object.fromEntries(CATS.map(([c])=>[c,pool(c,occ,t,cond)]));
+  const bases=[];if(P.top.length&&P.bottom.length)bases.push("tb");if(P.dress.length)bases.push("d");
   if(!bases.length)return null;
-  const needOuter=t<18||cond==="chuva"||cond==="vento",maybeOuter=t<23;
+  const needOuter=t<18||(t<26&&(cond==="chuva"||cond==="vento")),maybeOuter=t<22;
   const out=[];
-  for(let n=0;n<400;n++){
-    const b=pick(bases);const parts=b==="tb"?[get("top"),get("bottom")]:[get("dress")];
-    if(L.outer||(P.outer.length&&(needOuter||(maybeOuter&&Math.random()<.4))))parts.push(get("outer"));
-    if(L.shoes||P.shoes.length)parts.push(get("shoes"));
-    if(L.acc||(P.acc.length&&Math.random()<.5))parts.push(get("acc"));
-    out.push({parts,s:score(parts,t,cond)});
+  for(let n=0;n<600;n++){
+    const b=pick(bases);const parts=b==="tb"?[pick(P.top),pick(P.bottom)]:[pick(P.dress)];
+    if(P.outer.length&&(needOuter||(maybeOuter&&Math.random()<.35)))parts.push(pick(P.outer));
+    if(P.shoes.length)parts.push(pick(P.shoes));
+    out.push({parts,s:score(parts,t,cond,occ)});
   }
-  out.sort((a,b)=>b.s-a.s);
-  const seen=new Set(),res=[];
-  for(const o of out){const k=o.parts.map(p=>p.id).sort().join();if(seen.has(k))continue;seen.add(k);res.push(o);if(res.length===want)break}
+  return diverse(out,want);
+}
+/* escolhe os melhores sem repetir a mesma parte de cima/baixo */
+function diverse(out,want){
+  const seen=new Set(),used={},res=[];
+  const uniq=out.filter(o=>{const k=o.parts.map(p=>p.id).sort().join();if(seen.has(k))return false;seen.add(k);return true});
+  while(res.length<want&&uniq.length){
+    let bi=0,bv=-1e9;
+    uniq.forEach((o,i)=>{const v=o.s-o.parts.reduce((a,p)=>a+(used[p.id]||0)*(p.cat==="shoes"?1:3),0);if(v>bv){bv=v;bi=i}});
+    const [o]=uniq.splice(bi,1);o.parts.forEach(p=>used[p.id]=(used[p.id]||0)+1);res.push(o);
+  }
+  return res;
+}
+/* estilista com IA: monta os looks como uma pessoa de moda montaria */
+const STYLE=`Regras de estilo:
+- Um look é: parte de cima + parte de baixo (ou vestido) + calçado. Sem acessórios.
+- Casaco, jaqueta, suéter ou moletom por cima só quando faz frio (abaixo de ~20°C), chuva ou vento. Acima de 26°C nada de moletom, suéter, casaco ou peça de frio: camiseta, polo, regata ou camisa leve com bermuda, short, saia ou calça leve.
+- Todas as peças no mesmo nível de formalidade e servindo pra ocasião: camisa social não vai com bermuda de praia; tênis de corrida não vai com calça social; academia é roupa esportiva.
+- Cores: base neutra (branco, preto, cinza, bege, marinho, jeans) com no máximo uma cor forte; nunca dois estampados; evite cima e baixo da mesma cor, salvo conjunto ou jeans.
+- Combinações clássicas que funcionam: marinho+branco, bege+branco, preto+cinza, jeans+branco, verde-oliva+bege.
+- Os looks precisam ser diferentes entre si: não repita a mesma parte de cima nem a mesma de baixo, se o armário tiver opções.`;
+const LOOKSCHEMA={type:"OBJECT",properties:{l:{type:"ARRAY",items:{type:"OBJECT",properties:{t:{type:"STRING"},i:{type:"ARRAY",items:{type:"INTEGER"}},p:{type:"STRING"}},required:["t","i","p"]}}},required:["l"]};
+let lastAI=[];
+/* garante a estrutura: 1 peça por grupo, base completa, calçado, sem casaco no calor */
+function fixLook(parts,t,cond,occ){
+  const by={};parts.forEach(p=>{if(p.cat!=="acc"&&!by[p.cat])by[p.cat]=p});
+  if(by.dress){delete by.top;delete by.bottom}
+  if(!by.dress&&!(by.top&&by.bottom))return null;
+  if(t>=26&&cond!=="chuva")delete by.outer;
+  const core=Object.values(by).filter(p=>p.cat!=="shoes"&&p.cat!=="outer");
+  if(t>=26&&core.some(p=>p.warm===3||p.type==="moletom"))return null;
+  if(t<15&&!by.outer&&core.every(p=>p.warm===1))return null;
+  if(!by.shoes){const sh=pool("shoes",occ,t,cond);if(sh.length)by.shoes=sh.map(x=>({x,s:score([...Object.values(by),x],t,cond,occ)})).sort((a,b)=>b.s-a.s)[0].x}
+  return Object.values(by);
+}
+async function aiLooks(occ,t,cond,extra=""){
+  const items=state.items.filter(i=>ready(i)&&i.cat!=="acc");
+  const list=items.map((i,k)=>[k+1,i.name,typeName(typeOf(i)),i.color,["","calor","meia-estação","frio"][i.warm]||"",(i.occ||[]).join("/"),i.fabric||""]);
+  const prompt=`Você é um estilista experiente montando looks com as roupas de uma pessoa.
+Armário [n, nome, tipo, cor, clima, ocasiões, tecido]: ${JSON.stringify(list)}
+Hoje: ${t}°C, ${cond}. Ocasião: ${occName(occ)}.${extra?` Pedido da pessoa: ${extra}`:""}
+${STYLE}
+${lastAI.length?`Já mostrei estes (monte outros): ${JSON.stringify(lastAI)}`:""}
+Monte até 4 looks bonitos usando só os números do armário. Responda JSON: {"l":[{"t":"nome curto do look","i":[números],"p":"por que funciona, 1 frase curta"}]}`;
+  const r=await gem([{text:prompt}],LOOKSCHEMA);
+  const res=[];const seen=new Set();
+  for(const l of Array.isArray(r.l)?r.l:[]){
+    const parts=fixLook((Array.isArray(l.i)?l.i:[]).map(n=>items[+n-1]).filter(Boolean),t,cond,occ);
+    if(!parts)continue;const k=parts.map(p=>p.id).sort().join();if(seen.has(k))continue;seen.add(k);
+    res.push({parts,t:String(l.t||"Look").slice(0,40),p:String(l.p||"").slice(0,160),n:(Array.isArray(l.i)?l.i:[]).map(Number)});
+  }
+  lastAI=[...res.map(o=>o.n),...lastAI].slice(0,8);
   return res;
 }
 function tip(parts,t,cond){
@@ -667,33 +729,33 @@ function lookCard(key,parts,title,extra,btn){
 const saveBtn=k=>`<button class="alt" data-sv="${k}">Salvar</button>`;
 function wireSave(root){root.querySelectorAll("[data-sv]").forEach(b=>b.onclick=async()=>{const c=ctx();await putLook({id:uid(),ids:shown[b.dataset.sv].map(p=>p.id),occ:c.occ,t:c.t,at:Date.now()});b.textContent="Salvo";b.disabled=true;renderSaved();toast("Look salvo")})}
 function needMore(){$("looks").innerHTML=`<div class="empty" style="grid-column:1/-1"><b>Faltam peças</b>Pra montar um look preciso de pelo menos uma parte de cima e uma de baixo, ou um vestido.<div class="row" style="justify-content:center;margin-top:14px"><button data-go>Adicionar roupas</button><button class="alt" data-demo>Ver com exemplos</button></div></div>`;$("looks").querySelector("[data-go]").onclick=()=>show("add");$("looks").querySelector("[data-demo]").onclick=async()=>{await loadDemo();$("gen").click()}}
-$("gen").onclick=()=>{
-  const {occ,t,cond}=ctx();$("askMsg").hidden=true;
-  const r=build(occ,t,cond);
-  if(!r)return needMore();
-  $("genMsg").textContent="Toque de novo pra ver outras opções.";
-  $("looks").innerHTML=r.map((o,i)=>lookCard("g"+i,o.parts,`Look ${i+1}`,tip(o.parts,t,cond),saveBtn("g"+i))).join("");
+let lastCtx="";
+function showLooks(list,msg){
+  $("genMsg").textContent=msg;
+  $("looks").innerHTML=list.map((o,i)=>lookCard("g"+i,o.parts,o.t||`Look ${i+1}`,o.p||"",saveBtn("g"+i))).join("");
   wireSave($("looks"));
+}
+$("gen").onclick=async()=>{
+  const {occ,t,cond}=ctx();$("askMsg").hidden=true;
+  const key=occ+t+cond;if(key!==lastCtx){lastAI=[];lastCtx=key}
+  const clothes=state.items.filter(i=>ready(i)&&i.cat!=="acc");
+  if(!clothes.some(i=>i.cat==="dress")&&!(clothes.some(i=>i.cat==="top")&&clothes.some(i=>i.cat==="bottom")))return needMore();
+  if(keys().g){
+    $("gen").disabled=true;$("genMsg").textContent="O estilista está montando…";
+    try{const r=await aiLooks(occ,t,cond);if(r.length){$("gen").disabled=false;return showLooks(r,"Montado pelo estilista. Toque de novo pra ver outros.")}}catch(e){}
+    $("gen").disabled=false;
+  }
+  const r=build(occ,t,cond);if(!r)return needMore();
+  showLooks(r.map(o=>({parts:o.parts,p:tip(o.parts,t,cond)})),"Toque de novo pra ver outras opções.");
 };
 
 /* ---------- estilista (opcional, modelo rápido) ---------- */
 $("askForm").onsubmit=async e=>{
   e.preventDefault();const q=$("askIn").value.trim();if(!q||!keys().g)return;
-  const items=state.items.filter(ready);
-  if(items.length<2)return toast("Adicione roupas primeiro");
   const {occ,t,cond}=ctx();
   $("askBtn").disabled=true;$("askMsg").hidden=false;$("askMsg").textContent="O estilista está montando…";$("looks").innerHTML="";
-  const closet=items.map(i=>[i.id,i.name,typeName(typeOf(i)),i.color,i.warm]);
-  const prompt=`Você é um estilista. Armário [id,nome,tipo,cor,clima 1calor-3frio]: ${JSON.stringify(closet)}
-Clima: ${t}°C, ${cond}. Ocasião marcada: ${occName(occ)}. Pedido: ${q}
-Monte 1 a 3 looks só com esses ids (parte de cima+baixo ou vestido, calçado, casaco se frio/chuva). Responda só JSON: {"m":"1 frase em pt-BR","l":[{"t":"nome do look","i":["id"],"p":"por que, 1 frase"}]}`;
-  try{
-    const r=await gem([{text:prompt}]);
-    const ok=new Map(items.map(i=>[i.id,i]));
-    $("askMsg").textContent=String(r.m||"");
-    $("looks").innerHTML=(Array.isArray(r.l)?r.l:[]).slice(0,3).map((l,k)=>{const parts=(Array.isArray(l.i)?l.i:[]).map(id=>ok.get(id)).filter(Boolean);return parts.length?lookCard("e"+k,parts,String(l.t||"Look"),String(l.p||""),saveBtn("e"+k)):""}).join("");
-    wireSave($("looks"));
-  }catch(err){$("askMsg").textContent=err?.code==="rate_limited"?"Muitos pedidos seguidos. Espere um pouco.":"Não consegui agora. Tente de novo."}
+  try{const r=await aiLooks(occ,t,cond,q);$("askMsg").textContent=r.length?"":"Não achei combinação com essas peças.";showLooks(r,"")}
+  catch(err){$("askMsg").textContent=err?.code==="rate_limited"?"Muitos pedidos seguidos. Espere um pouco.":"Não consegui agora. Tente de novo."}
   $("askBtn").disabled=false;
 };
 
@@ -711,7 +773,7 @@ function updateCounts(){
   const c=k=>state.items.filter(i=>i.cat===k&&ready(i)).length;
   const base=c("top")*c("bottom")+c("dress");
   $("nPieces").textContent=state.items.length;
-  $("nLooks").textContent=base?(base*Math.max(1,c("shoes"))*(1+c("outer"))*(1+c("acc"))).toLocaleString("pt-BR"):0;
+  $("nLooks").textContent=base?(base*Math.max(1,c("shoes"))*(1+c("outer"))).toLocaleString("pt-BR"):0;
 }
 
 /* ---------- exemplos ---------- */
