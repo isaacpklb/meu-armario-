@@ -103,6 +103,7 @@ label.chip:focus-within{outline:2.5px solid var(--green);outline-offset:2px}
 .opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .opts button{padding:4px;min-height:0;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line)}
 .opts button[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--green)}
+.opts.mini{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:6px}.opts.mini button{border-radius:10px;padding:2px}.opts.mini img{border-radius:8px}
 .opts img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px;display:block;background:#fff}
 .note{background:var(--greenSoft);color:var(--greenInk);border-radius:18px;padding:12px 16px;font-size:14px;font-weight:600;margin-bottom:16px}
 .note button{margin-top:8px}
@@ -191,9 +192,10 @@ label.chip:focus-within{outline:2.5px solid var(--green);outline-offset:2px}
       <select id="shType"></select>
     </div>
   </div>
-  <div id="shWeb" hidden>
-    <span class="lbl">Foto da internet <span style="font-weight:600">(toque pra trocar)</span></span>
+  <div id="shWeb">
+    <span class="lbl">Foto da internet <span style="font-weight:600">(toque na certa)</span></span>
     <div class="opts" id="shOpts"></div>
+    <form class="ask" id="shFind" style="margin-top:10px"><input id="shQ" placeholder="Buscar outra: ex. Casio F-91W prata" aria-label="Buscar outra foto"><button class="alt" type="submit">Buscar</button></form>
   </div>
   <span class="lbl">Cor</span>
   <select id="shColor"></select>
@@ -362,14 +364,15 @@ async function model(key){
   }catch(e){gModel="models/gemini-2.5-flash"}
   return gModel;
 }
-async function gem(parts){
+async function gem(parts,schema){
   const k=keys().g;if(!k)throw {code:"nokey"};
   const m=await model(k);
-  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/${m}:generateContent?key=${encodeURIComponent(k)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json",temperature:.2}})});
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/${m}:generateContent?key=${encodeURIComponent(k)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json",temperature:.2,...(schema?{responseSchema:schema}:{})}})});
   const d=await r.json().catch(()=>({}));
   if(!r.ok)throw {code:r.status===429?"rate_limited":r.status===400||r.status===403?"badkey":"api",message:d.error?.message};
   const t=(d.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("");
-  return JSON.parse(t.replace(/^\s*```(json)?/,"").replace(/```\s*$/,""));
+  let j;try{j=JSON.parse(t.replace(/^\s*```(json)?/,"").replace(/```\s*$/,""))}catch(e){const m2=t.match(/\{[\s\S]*\}/);if(!m2)throw {code:"format",message:"resposta sem JSON"};j=JSON.parse(m2[0])}
+  return Array.isArray(j)?j[0]||{}:j;
 }
 const PROMPT=`Foto com uma peça de roupa ou acessório (pode estar no corpo, no cabide, no chão ou num print de loja). Foque na peça principal e identifique exatamente qual produto é.
 Responda só JSON:
@@ -377,10 +380,15 @@ Responda só JSON:
 w: 1 roupa de calor, 2 meia-estação, 3 frio. o: 1 a 4 ocasiões.
 Marca e modelo: só se der pra ver logo, etiqueta ou se o produto for inconfundível; senão deixe a marca vazia e faça a busca com uma descrição genérica (ex.: camiseta lisa branca gola redonda).`;
 async function imgBlob(src){return src.startsWith("data:")?blobOf(src):await (await fetch(src)).blob()}
+const SCHEMA={type:"OBJECT",properties:{n:{type:"STRING"},m:{type:"STRING"},t:{type:"STRING",enum:TYPES.map(t=>t[0])},c:{type:"STRING",enum:COLORS.map(c=>c[0])},w:{type:"INTEGER"},o:{type:"ARRAY",items:{type:"STRING",enum:OCC.map(o=>o[0])}},q:{type:"STRING"}},required:["n","t","c","w","o","q"]};
+const norm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const SYN=[[/relogio|oculos|bone|chapeu|cinto|colar|pulseira|brinco|anel|lenco|gorro|meia/,"acessorio"],[/bolsa|mochila|carteira|pochete/,"bolsa"],[/tenis|sapato|bota|sandalia|chinelo|salto|mocassim|calcado/,"calcado"],[/jaqueta|casaco|blazer|sobretudo|corta|parka|colete/,"casaco"],[/moletom|sueter|cardigan|tricot|malha/,"moletom"],[/camisa|polo/,"camisa"],[/camiseta|blusa|regata|top|cropped|body/,"camiseta"],[/bermuda|short/,"short"],[/saia/,"saia"],[/vestido|macacao/,"vestido"],[/calca|jeans|legging/,"calca"]];
+function pickType(r){const v=norm(r.t);let ty=TYPES.find(t=>t[0]===v);if(ty)return ty;const hay=v+" "+norm(r.n);for(const [re,k] of SYN)if(re.test(hay))return TYPES.find(t=>t[0]===k);return null}
 async function autoTag(src){
   const [h,b64]=src.split(",");
-  const r=await gem([{text:PROMPT},{inline_data:{mime_type:h.match(/:(.*?);/)[1],data:b64}}]);
-  const ty=TYPES.find(t=>t[0]===r.t);if(!ty)return null;
+  const r=await gem([{text:PROMPT},{inline_data:{mime_type:h.match(/:(.*?);/)[1],data:b64}}],SCHEMA);
+  const ty=pickType(r);if(!ty)throw {code:"format",message:"não reconheci o tipo da peça ("+String(r.t||"vazio").slice(0,30)+")"};
+  r.c=norm(r.c);
   return {type:ty[0],cat:ty[2],color:COLORS.some(c=>c[0]===r.c)?r.c:"cinza",warm:[1,2,3].includes(+r.w)?+r.w:2,occ:Array.isArray(r.o)?r.o.filter(o=>OCC.some(x=>x[0]===o)):[],name:typeof r.n==="string"&&r.n?r.n.slice(0,60):typeName(ty[0]),brand:typeof r.m==="string"?r.m.slice(0,30):"",q:typeof r.q==="string"?r.q.slice(0,120):""};
 }
 
@@ -397,6 +405,14 @@ document.addEventListener("error",e=>{const t=e.target;if(t.tagName!=="IMG"||!t.
 const pic=i=>local[i.id]||(i.web&&!i.useOrig?i.img:(i.orig||i.img));
 const picCls=i=>!local[i.id]&&i.web&&!i.useOrig?"cut":"";
 const fb=i=>i.web&&!i.useOrig?esc(JSON.stringify([i.thumb,i.orig].filter(Boolean))):"[]";
+/* busca as fotos da loja e já coloca a primeira; as outras ficam pra escolher */
+async function withWeb(it,q){
+  if(!keys().s||!q)return it;
+  try{const opts=await findImages(q);
+    if(opts.length)return {...it,web:1,useOrig:false,img:opts[0].u,thumb:opts[0].t,opts,q,pick:opts.length>1?1:0};
+    return {...it,err:"Nenhuma foto achada pra: "+q};
+  }catch(e){return {...it,err:e?.code==="badkey"?"Chave do Serper não funcionou":"Busca da foto falhou"}}
+}
 /* fila: uma foto por vez, pra não estourar limite */
 const local={};let queue=Promise.resolve();
 function classify(id){queue=queue.then(async()=>{
@@ -406,16 +422,14 @@ function classify(id){queue=queue.then(async()=>{
   let t=null,err=null;
   try{t=await autoTag(src)}catch(e){err=e}
   const cur=state.items.find(i=>i.id===id);if(!cur)return;
-  if(!t){await putItem({...cur,status:"fail"});delete local[id];refresh();
+  if(!t){await putItem({...cur,status:"fail",err:err?.code==="nokey"?"Falta a chave do Gemini":err?.code==="badkey"?"Chave do Gemini não funcionou":err?.code==="rate_limited"?"Limite do Gemini, tente já já":"IA não reconheceu: "+String(err?.message||"erro").slice(0,80)});delete local[id];refresh();
     if(err?.code==="nokey")toast("Coloque a chave do Gemini nas configurações");
     else if(err?.code==="badkey")toast("A chave do Gemini não funcionou. Confira nas configurações");
     else if(err?.code==="rate_limited")toast("Limite grátis do Gemini atingido. Espere um minuto");
     return}
   const {q,...tags}=t;
-  let next={...cur,...tags,orig:cur.orig||cur.img,q,status:""};
-  try{const opts=await findImages(q||tags.name);
-    if(opts.length)next={...next,web:1,useOrig:false,img:opts[0].u,thumb:opts[0].t,opts};
-  }catch(e){toast(e?.code==="badkey"?"A chave do Serper não funcionou":"Não consegui buscar a foto na internet")}
+  let next={...cur,...tags,orig:cur.orig||cur.img,q,status:"",err:""};
+  next=await withWeb(next,q||[tags.brand,tags.name].filter(Boolean).join(" "));
   await putItem(next);
   delete local[id];refresh();
 })}
@@ -435,15 +449,19 @@ function refresh(){
 /* ---------- adicionar ---------- */
 let recent=[];
 function card(i){
-  const tag=i.status==="pending"?`<span class="tag"><span class="spin"></span>Analisando</span>`:i.status==="fail"||!ready(i)?`<span class="tag bad">Classificar</span>`:"";
-  const sub=ready(i)?`<span><span class="dot" style="background:${colorOf(i.color)[1]}"></span>${esc(i.color)} · ${esc(WARM.find(w=>w[0]===i.warm)?.[1]||"")}</span>`:`<span>${i.status==="pending"?"A IA está olhando a foto…":"Toque pra classificar"}</span>`;
+  const tag=i.status==="pending"?`<span class="tag"><span class="spin"></span>Analisando</span>`:i.status==="fail"||!ready(i)?`<span class="tag bad">Classificar</span>`:i.pick?`<span class="tag">Escolha a foto</span>`:"";
+  const sub=ready(i)?`<span><span class="dot" style="background:${colorOf(i.color)[1]}"></span>${esc(i.color)} · ${esc(WARM.find(w=>w[0]===i.warm)?.[1]||"")}</span>`:`<span>${i.status==="pending"?"A IA está olhando a foto…":esc(i.err||"Toque pra classificar")}</span>`;
   return `<button class="card" data-i="${esc(i.id)}"><div class="ph"><img class="${picCls(i)}" alt="${esc(i.name)}" src="${esc(pic(i))}" data-fb="${fb(i)}" referrerpolicy="no-referrer" loading="lazy">${tag}</div><div class="tx"><b>${esc(ready(i)?i.name:"Peça nova")}</b>${sub}</div></button>`;
 }
 function wireCards(root){root.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>openSheet(b.dataset.i))}
 function renderRecent(){
   const list=recent.map(id=>state.items.find(i=>i.id===id)).filter(Boolean);
-  $("recentWrap").hidden=!list.length;$("recent").innerHTML=list.map(card).join("");wireCards($("recent"));
+  $("recentWrap").hidden=!list.length;
+  $("recent").innerHTML=list.map(i=>`<div>${card(i)}${i.opts?.length>1?`<div class="opts mini">${i.opts.slice(0,4).map((o,k)=>`<button type="button" data-pk="${esc(i.id)}" data-k="${k}" aria-pressed="${!i.useOrig&&o.u===i.img}" aria-label="Usar foto ${k+1}"><img alt="" src="${esc(o.t||o.u)}" referrerpolicy="no-referrer" loading="lazy"></button>`).join("")}</div>`:""}</div>`).join("");
+  wireCards($("recent"));
+  $("recent").querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>choose(b.dataset.pk,+b.dataset.k));
 }
+async function choose(id,k){const it=state.items.find(i=>i.id===id);const o=it?.opts?.[k];if(!o)return;await putItem({...it,img:o.u,thumb:o.t,web:1,useOrig:false,pick:0});refresh();if(!$("sheet").hidden&&sh===id)openSheet(id)}
 async function addFiles(files){
   files=[...files].filter(f=>f.type.startsWith("image/"));if(!files.length)return;
   for(const f of files){
@@ -478,21 +496,25 @@ function openSheet(id){
   const it=state.items.find(i=>i.id===id);if(!it)return;sh=id;
   $("shImg").dataset.fb=it.web&&!it.useOrig?JSON.stringify([it.thumb,it.orig].filter(Boolean)):"[]";$("shImg").src=pic(it);$("shImg").className=picCls(it);$("shName").value=ready(it)?it.name:"";$("shBrand").value=it.brand||"";
   $("shOrig").hidden=!it.web;$("shOrig").textContent=it.useOrig?"Usar foto da internet":"Usar minha foto";
-  $("shWeb").hidden=!it.opts?.length;
+  $("shWeb").hidden=!keys().s;$("shQ").value=it.q||[it.brand,it.name].filter(Boolean).join(" ");
   $("shOpts").innerHTML=(it.opts||[]).map((o,k)=>`<button type="button" data-o="${k}" aria-pressed="${!it.useOrig&&o.u===it.img}" title="${esc(o.s)}"><img alt="Opção ${k+1}" src="${esc(o.t||o.u)}" referrerpolicy="no-referrer" loading="lazy"></button>`).join("");
-  $("shOpts").querySelectorAll("[data-o]").forEach(b=>b.onclick=async()=>{const o=it.opts[+b.dataset.o];const n=await putItem({...state.items.find(i=>i.id===sh),img:o.u,thumb:o.t,web:1,useOrig:false});openSheet(n.id);refresh()});
+  $("shOpts").querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>choose(sh,+b.dataset.o));
   $("shType").value=typeOf(it)||"camiseta";$("shColor").value=it.color||"preto";
   setVal("shw",it.warm||2);setVal("sho",it.occ||[]);
   $("shAi").hidden=!keys().g;$("sheet").hidden=false;
 }
 $("shClose").onclick=()=>$("sheet").hidden=true;
+$("shFind").onsubmit=async e=>{e.preventDefault();const q=$("shQ").value.trim();if(!q)return;const it=state.items.find(i=>i.id===sh);if(!it)return;
+  $("shOpts").innerHTML=`<p style="grid-column:1/-1;color:var(--soft);font-size:14px"><span class="spin"></span>Buscando…</p>`;
+  const n=await withWeb({...it,orig:it.orig||it.img},q);await putItem({...n,pick:0});refresh();openSheet(sh);if(n.err)toast(n.err)};
 $("sheet").onclick=e=>{if(e.target===$("sheet"))$("sheet").hidden=true};
 $("shSave").onclick=async()=>{
   const it=state.items.find(i=>i.id===sh);if(!it)return;
   const ty=TYPES.find(t=>t[0]===$("shType").value);
   $("sheet").hidden=true;
-  await putItem({...it,type:ty[0],cat:ty[2],color:$("shColor").value,warm:+val("shw")||2,occ:vals("sho"),brand:$("shBrand").value.trim(),name:$("shName").value.trim()||`${ty[1].split(" ")[0]} ${$("shColor").value}`,status:""});
-  refresh();toast("Peça atualizada");
+  let n={...it,type:ty[0],cat:ty[2],color:$("shColor").value,warm:+val("shw")||2,occ:vals("sho"),brand:$("shBrand").value.trim(),name:$("shName").value.trim()||`${ty[1].split(" ")[0]} ${$("shColor").value}`,status:"",err:"",pick:0};
+  await putItem(n);refresh();toast("Peça atualizada");
+  if(!n.web&&keys().s){n=await withWeb({...n,orig:n.orig||n.img},[n.brand,n.name,n.color].filter(Boolean).join(" "));await putItem(n);refresh()}
 };
 $("shOrig").onclick=async()=>{const it=state.items.find(i=>i.id===sh);if(!it)return;const n=await putItem({...it,useOrig:!it.useOrig});openSheet(n.id);refresh()};
 $("shAi").onclick=()=>{$("sheet").hidden=true;classify(sh);toast("Analisando de novo…")};
