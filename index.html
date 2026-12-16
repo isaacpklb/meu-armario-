@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Meu armário</title>
+<meta name="claude:search" content="Um armário digital pessoal em tela cheia com três abas: adicionar roupas por foto da galeria ou da câmera, ver todas as peças separadas por categoria e montar looks. A IA reconhece a roupa e a marca pela foto, busca a foto do produto na internet e preenche sozinha a categoria, a cor, o clima e as ocasiões de cada peça pela foto, e os looks são montados conforme a ocasião e o clima. Visual arredondado cor de porcelana com azul-marinho e verde, sincronizado entre celular e computador. Parecido com apps de guarda-roupa virtual e estilista pessoal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f3ef,#0c1322);--card:light-dark(#ffffff,#141e33);--sf:light-dark(#ecebe6,#1a2640);--sf2:light-dark(#e2e0d9,#223050);
+--ink:light-dark(#15223d,#edf1f8);--soft:light-dark(#69728a,#9aa6bf);--line:light-dark(#e4e1d9,#24324f);
+--navy:light-dark(#1b2f5b,#3a5ea8);--navyInk:#ffffff;--green:light-dark(#2f8a64,#4fc08f);--greenSoft:light-dark(#e1f0e8,#163a2c);--greenInk:light-dark(#1c5c41,#bff0d8);
+--warn:#c0392b;--sh:0 1px 2px rgba(21,34,61,.05),0 8px 24px rgba(21,34,61,.07);--r:22px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
+h1{white-space:nowrap;font-size:21px;font-weight:800;margin:0;letter-spacing:-.01em}
+h2{font-size:30px;line-height:1.1;font-weight:800;margin:0 0 6px;letter-spacing:-.02em}
+h3{font-size:16px;font-weight:800;margin:0}
+p{margin:0}
+.top{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 14px max(18px,env(safe-area-inset-left));background:var(--navy);color:var(--navyInk)}
+.top h1::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#59c79a;margin-right:9px;vertical-align:1px}
+.top .stats{margin-left:auto;font-size:13px;opacity:.85;text-align:right;line-height:1.35}
+.top .stats b{font-weight:800}
+nav{display:flex;gap:4px;order:3;margin:0 max(12px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom));padding:6px;background:var(--card);border-radius:28px;box-shadow:var(--sh)}
+nav button{flex:1;border:0;background:none;color:var(--soft);font:700 13px Nunito,sans-serif;padding:7px 4px;min-height:54px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+nav button svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-selected=true]{color:var(--greenInk);background:var(--greenSoft)}
+@media(min-width:900px){nav{order:0;align-self:center;margin:14px auto 0}nav button{flex:none;flex-direction:row;gap:8px;font-size:15px;padding:0 26px;min-height:46px}}
+main{flex:1;overflow-y:auto;overflow-x:clip;-webkit-overflow-scrolling:touch}
+main>section{padding:22px max(18px,env(safe-area-inset-right)) 28px max(18px,env(safe-area-inset-left));max-width:1400px;margin:0 auto}
+[hidden]{display:none!important}
+.lead{color:var(--soft);margin-bottom:18px;max-width:62ch}
+button,.btn{font:700 15px Nunito,sans-serif;border:0;border-radius:999px;padding:10px 20px;min-height:44px;cursor:pointer;background:var(--navy);color:var(--navyInk)}
+button.alt{background:var(--sf);color:var(--ink)}
+button.ghost{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+button:disabled{opacity:.5}
+:focus-visible{outline:2.5px solid var(--green);outline-offset:2px}
+input,select{font:inherit;font-size:16px;padding:11px 16px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);width:100%;min-height:46px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--green)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+label.chip{display:inline-flex;align-items:center;padding:8px 16px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer;font-size:14px;font-weight:700;min-height:40px}
+label.chip input{position:absolute;opacity:0;width:1px;height:1px}
+label.chip:has(input:checked){background:var(--green);box-shadow:none;color:#fff}
+label.chip:focus-within{outline:2.5px solid var(--green);outline-offset:2px}
+.lbl{display:block;font-size:13px;font-weight:800;color:var(--soft);margin:16px 0 7px}
+/* adicionar */
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:42vh;border-radius:30px;background:var(--card);box-shadow:var(--sh);text-align:center;padding:28px;outline:2px dashed transparent;outline-offset:-10px}
+.drop svg{width:62px;height:62px;padding:15px;border-radius:50%;background:var(--greenSoft);stroke:var(--green);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.drop b{font-size:21px;font-weight:800}
+.drop.over{outline-color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+@media(min-width:900px){.grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}}
+.card{background:var(--card);padding:8px;color:var(--ink);text-align:left;border-radius:var(--r);min-height:0;font-weight:400;display:block;width:100%;box-shadow:var(--sh)}
+.ph{position:relative;aspect-ratio:4/5;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 30%,light-dark(#ffffff,#25324e),light-dark(#efeee9,#18223a))}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph img.cut{object-fit:contain;padding:9%;filter:drop-shadow(0 8px 10px rgba(21,34,61,.18))}
+.card .tx{padding:8px 6px 2px;font-size:13px;line-height:1.35}
+.card .tx b{display:block;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .tx span{color:var(--soft)}
+.tag{position:absolute;left:8px;bottom:8px;background:var(--card);color:var(--ink);font-size:12px;font-weight:800;padding:4px 10px;border-radius:99px;box-shadow:var(--sh)}
+.tag.bad{background:var(--warn);color:#fff}
+.spin{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid var(--green);border-right-color:transparent;animation:r .8s linear infinite;vertical-align:-1px;margin-right:5px}
+@keyframes r{to{transform:rotate(1turn)}}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid rgba(128,128,128,.45);vertical-align:0;margin-right:4px}
+/* armário */
+.jump{display:flex;gap:7px;overflow-x:auto;margin:-22px -18px 6px;padding:14px 18px 10px;position:sticky;top:-22px;background:var(--bg);z-index:2}
+.jump button{flex:none;min-height:38px;padding:6px 15px;font-size:14px;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.jump button b{color:var(--green);margin-left:4px}
+.cat{margin-top:22px;scroll-margin-top:66px}
+.cat h3{font-size:19px;margin-bottom:12px;display:flex;gap:8px;align-items:center}
+.cat h3 small{background:var(--greenSoft);color:var(--greenInk);font-weight:800;font-size:13px;padding:1px 10px;border-radius:99px}
+/* looks */
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:4px 26px;background:var(--card);border-radius:28px;padding:6px 20px 20px;box-shadow:var(--sh)}
+.wx{display:flex;gap:12px;align-items:center}
+.wx b{font-size:24px;font-weight:800;min-width:64px;color:var(--navy)}
+.looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;margin-top:18px}
+.look{background:var(--card);border-radius:26px;padding:14px;box-shadow:var(--sh)}
+.look .pcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.look .ph{border-radius:16px}
+.look figure{margin:0;font-size:12px;color:var(--soft);line-height:1.3;font-weight:600}
+.look figcaption{padding:4px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.look .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.look .hd button{min-height:36px;padding:4px 14px;font-size:14px}
+.look p{font-size:14px;color:var(--soft);margin-top:10px}
+.ask{display:flex;gap:8px;margin-top:12px}
+.ask input{flex:1;border-radius:999px}
+.empty{background:var(--card);border-radius:28px;padding:34px 22px;text-align:center;color:var(--soft);box-shadow:var(--sh)}
+.empty b{display:block;color:var(--ink);font-size:19px;font-weight:800;margin-bottom:4px}
+.sec{margin-top:34px}
+/* ficha da peça */
+.sheet{position:fixed;inset:0;background:rgba(12,19,34,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet>div{background:var(--bg);width:100%;max-width:560px;max-height:92dvh;overflow:auto;border-radius:30px 30px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.sheet{align-items:center}.sheet>div{border-radius:30px}}
+.sheet .ph{width:150px;flex:none;box-shadow:var(--sh)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy);color:#fff;padding:11px 20px;border-radius:999px;font-weight:700;z-index:20;max-width:90vw;box-shadow:var(--sh)}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]) .ph img.cut{mix-blend-mode:multiply;filter:none}}
+:root[data-theme=light] .ph img.cut{mix-blend-mode:multiply;filter:none}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.opts button{padding:4px;min-height:0;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line)}
+.opts button[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--green)}
+.opts img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px;display:block;background:#fff}
+.note{background:var(--greenSoft);color:var(--greenInk);border-radius:18px;padding:12px 16px;font-size:14px;font-weight:600;margin-bottom:16px}
+.note button{margin-top:8px}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Meu armário</h1>
+  <div class="stats"><span id="nPieces">0</span> peças · <b id="nLooks">0</b> looks possíveis<br><span id="sync">Salvo neste aparelho.</span></div>
+  <button id="cfgBtn" aria-label="Configurações" style="background:rgba(255,255,255,.14);min-height:40px;width:40px;padding:0;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
+</div>
+
+<nav role="tablist">
+  <button role="tab" data-t="add" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Adicionar</button>
+  <button role="tab" data-t="closet" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM12 3v18M9.5 11v2M14.5 11v2"/></svg>Armário</button>
+  <button role="tab" data-t="looks" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M12 6a2 2 0 1 0-2-2M12 6v1l9 6.5c.6.5.3 1.5-.5 1.5h-17c-.8 0-1.1-1-.5-1.5L12 7"/></svg>Looks</button>
+</nav>
+
+<main>
+<section id="t-add" hidden>
+  <h2>Adicionar roupas</h2>
+  <p class="lead" id="addLead">Não precisa tirar foto na hora: dá pra usar fotos que já estão na sua galeria, várias de uma vez. A IA reconhece a peça e a marca e busca na internet a foto da loja pra colocar no seu armário.</p>
+  <div class="note" id="keyNote" hidden>Pra IA reconhecer a peça e buscar a foto na internet, coloque suas chaves grátis nas configurações.<br><button type="button" data-cfg>Abrir configurações</button></div>
+  <div class="drop" id="drop">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
+    <b>Adicione suas roupas</b>
+    <span style="color:var(--soft)">Uma peça por foto. Prints e fotos de loja também servem.</span>
+    <div class="row" style="justify-content:center;margin-top:6px">
+      <label class="btn" for="files" style="display:inline-flex;align-items:center">Escolher da galeria</label>
+      <label class="btn" for="cam" style="display:inline-flex;align-items:center;background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)">Tirar foto agora</label>
+    </div>
+  </div>
+  <input type="file" id="files" accept="image/*" multiple hidden>
+  <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+  <div class="sec" id="recentWrap" hidden>
+    <h3 style="font-size:18px;margin-bottom:10px">Adicionadas agora</h3>
+    <div class="grid" id="recent"></div>
+  </div>
+</section>
+
+<section id="t-closet" hidden>
+  <div class="jump" id="jump"></div>
+  <div id="closet"></div>
+</section>
+
+<section id="t-looks">
+  <div class="ctl">
+    <div>
+      <span class="lbl">Ocasião</span>
+      <div class="chips" id="occPick"></div>
+    </div>
+    <div>
+      <span class="lbl">Clima <button class="ghost" id="gps" type="button" style="min-height:30px;padding:2px 10px;font-size:12px;margin-left:6px">Usar localização</button></span>
+      <div class="wx"><b id="tempLbl">24°C</b><input type="range" id="temp" min="0" max="40" value="24" aria-label="Temperatura em graus"></div>
+      <div class="chips" id="condPick" style="margin-top:8px"></div>
+      <p id="wxMsg" style="font-size:13px;color:var(--soft);margin-top:6px"></p>
+    </div>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <button id="gen" type="button">Montar looks</button>
+    <span id="genMsg" style="color:var(--soft);font-size:14px"></span>
+  </div>
+  <form class="ask" id="askForm" hidden>
+    <input id="askIn" placeholder="Ou peça ao estilista: ex. jantar romântico" aria-label="Pedido para o estilista">
+    <button class="alt" type="submit" id="askBtn">Pedir</button>
+  </form>
+  <p id="askMsg" style="font-size:14px;margin-top:10px" hidden></p>
+  <div class="looks" id="looks"></div>
+  <div class="sec" id="savedWrap" hidden>
+    <h3 style="font-size:18px">Looks salvos</h3>
+    <div class="looks" id="saved" style="margin-top:10px"></div>
+  </div>
+</section>
+</main>
+
+<div class="sheet" id="sheet" hidden><div>
+  <div class="row" style="align-items:flex-start;flex-wrap:nowrap;gap:14px">
+    <div><div class="ph"><img id="shImg" alt="" referrerpolicy="no-referrer"></div><button class="ghost" id="shOrig" style="min-height:34px;font-size:13px;padding:4px 12px;margin-top:8px;width:150px" hidden>Ver foto original</button></div>
+    <div style="flex:1">
+      <span class="lbl" style="margin-top:0">Nome</span>
+      <input id="shName">
+      <span class="lbl">Marca</span>
+      <input id="shBrand" placeholder="Opcional">
+      <span class="lbl">Categoria</span>
+      <select id="shType"></select>
+    </div>
+  </div>
+  <div id="shWeb" hidden>
+    <span class="lbl">Foto da internet <span style="font-weight:600">(toque pra trocar)</span></span>
+    <div class="opts" id="shOpts"></div>
+  </div>
+  <span class="lbl">Cor</span>
+  <select id="shColor"></select>
+  <span class="lbl">Clima</span>
+  <div class="chips" id="shWarm"></div>
+  <span class="lbl">Ocasiões</span>
+  <div class="chips" id="shOcc"></div>
+  <div class="row" style="margin-top:20px">
+    <button id="shSave">Salvar</button>
+    <button class="alt" id="shAi">Analisar e buscar foto de novo</button>
+    <button class="ghost" id="shDel" style="color:var(--warn)">Excluir</button>
+    <button class="ghost" id="shClose" style="margin-left:auto">Fechar</button>
+  </div>
+</div></div>
+<div class="sheet" id="cfg" hidden><div>
+  <h2 style="font-size:24px">Configurações</h2>
+  <p style="color:var(--soft);font-size:14px">As chaves ficam salvas só neste navegador. As duas são gratuitas.</p>
+  <span class="lbl">Chave do Gemini (reconhece a peça)</span>
+  <input id="kG" autocomplete="off" placeholder="Cole a chave aqui">
+  <p style="font-size:13px;color:var(--soft);margin-top:6px">Crie em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, entrando com sua conta Google. Não pede cartão.</p>
+  <span class="lbl">Chave do Serper (busca a foto da loja)</span>
+  <input id="kS" autocomplete="off" placeholder="Cole a chave aqui">
+  <p style="font-size:13px;color:var(--soft);margin-top:6px">Crie em <a href="https://serper.dev" target="_blank" rel="noopener">serper.dev</a> (2.500 buscas grátis, sem cartão). Em "API Key", copie a chave.</p>
+  <p id="cfgMsg" style="font-size:14px;margin-top:12px"></p>
+  <div class="row" style="margin-top:14px"><button id="cfgSave">Salvar e testar</button><button class="ghost" id="cfgClose" style="margin-left:auto">Fechar</button></div>
+  <span class="lbl" style="margin-top:26px">Backup do armário</span>
+  <p style="font-size:13px;color:var(--soft)">Pra passar o armário pra outro aparelho: exporte aqui e importe lá.</p>
+  <div class="row" style="margin-top:8px"><button class="alt" id="exp">Exportar arquivo</button><label class="btn" for="imp" style="display:inline-flex;align-items:center;background:var(--sf);color:var(--ink)">Importar arquivo</label><input type="file" id="imp" accept="application/json,.json" hidden></div>
+</div></div>
+<div class="sheet" id="dlg" hidden><div style="max-width:380px"><p id="dlgTxt" style="margin-bottom:16px"></p><div class="row"><button id="dlgOk">Sim</button><button class="alt" id="dlgNo">Cancelar</button></div></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const CATS=[["top","Parte de cima"],["bottom","Parte de baixo"],["dress","Vestido"],["outer","Casaco"],["shoes","Calçado"],["acc","Acessório"]];
+const TYPES=[["camiseta","Camisetas e blusas","top"],["camisa","Camisas","top"],["moletom","Moletons e suéteres","top"],["casaco","Casacos e jaquetas","outer"],["calca","Calças","bottom"],["short","Shorts e bermudas","bottom"],["saia","Saias","bottom"],["vestido","Vestidos e macacões","dress"],["calcado","Calçados","shoes"],["bolsa","Bolsas e mochilas","acc"],["acessorio","Acessórios","acc"]];
+const DEF={top:"camiseta",bottom:"calca",dress:"vestido",outer:"casaco",shoes:"calcado",acc:"acessorio"};
+const COLORS=[["preto","#1b1b1b",1],["branco","#ffffff",1],["cinza","#9aa0a8",1],["bege","#d9c3a0",1],["marrom","#7a4d2b",1],["marinho","#1e2f5c",1],["jeans","#4f74a8",1],["azul","#3d8be0",0],["verde","#3f9b5a",0],["vermelho","#d33a3a",0],["rosa","#f29bbd",0],["amarelo","#f2c94c",0],["laranja","#f08a3c",0],["roxo","#8a5cc7",0],["estampado","conic-gradient(#d33a3a,#f2c94c,#3f9b5a,#3d8be0,#d33a3a)",0]];
+const WARM=[[1,"Calor"],[2,"Meia-estação"],[3,"Frio"]];
+const OCC=[["casual","Casual"],["trabalho","Trabalho"],["festa","Festa"],["encontro","Encontro"],["formal","Formal"],["academia","Academia"],["praia","Praia"]];
+const COND=[["sol","Sol"],["nublado","Nublado"],["chuva","Chuva"],["vento","Vento"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const colorOf=k=>COLORS.find(c=>c[0]===k)||COLORS[2];
+const occName=k=>OCC.find(o=>o[0]===k)?.[1]||k;
+const typeOf=i=>i.type||DEF[i.cat]||"";
+const typeName=k=>TYPES.find(t=>t[0]===k)?.[1]||"Sem categoria";
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const ready=i=>i.cat&&i.color;
+/* ---------- armazenamento (IndexedDB > localStorage) ---------- */
+let state={items:[],saved:[]};
+const KEY="meu-armario-v1";
+let db=null;
+function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open("meu-armario",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+async function load(){
+  try{db=await idb();const d=await new Promise((res,rej)=>{const q=db.transaction("kv").objectStore("kv").get(KEY);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});if(d)state=d;return}catch(e){db=null}
+  try{const s=localStorage.getItem(KEY);if(s)state=JSON.parse(s)}catch(e){}
+}
+async function save(){
+  try{if(db){await new Promise((res,rej)=>{const t=db.transaction("kv","readwrite");t.objectStore("kv").put(state,KEY);t.oncomplete=res;t.onerror=()=>rej(t.error)});return}}catch(e){}
+  try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){if(!cloud)toast("Não deu pra salvar no navegador (memória cheia?)")}
+}
+
+/* ---------- nuvem: sincroniza entre aparelhos (quando aberto pelo claude.ai) ---------- */
+let cloud=null;
+const plain=o=>JSON.parse(JSON.stringify(o));
+const byAt=(a,b)=>(b.at||0)-(a.at||0);
+function setSync(t){$("sync").textContent=t}
+function cloudErr(e){setSync(e?.code==="quota_exceeded"?"A nuvem está cheia: exclua algumas peças.":"Não consegui salvar na nuvem agora. Ficou salvo neste aparelho.")}
+function dropAsset(id){if(cloud?.assets&&id)cloud.assets.delete(id).catch(()=>{})}
+async function putItem(it){
+  if(cloud?.assets&&/^data:image\/(jpeg|png|webp)/.test(it.img||"")){
+    try{const a=await cloud.assets.upload(blobOf(it.img));it={...it,img:"/_blob/"+a.id,asset:a.id}}catch(e){}
+  }
+  if(cloud?.assets&&/^data:image\/(jpeg|png|webp)/.test(it.orig||"")){
+    try{const a=await cloud.assets.upload(blobOf(it.orig));it={...it,orig:"/_blob/"+a.id,origAsset:a.id}}catch(e){}
+  }
+  const i=state.items.findIndex(x=>x.id===it.id);
+  if(i>=0)state.items[i]=it;else{state.items.push(it);state.items.sort(byAt)}
+  await save();
+  if(cloud)try{await cloud.items.doc(it.id).set(plain(it))}catch(e){cloudErr(e)}
+  return it;
+}
+async function delItem(id){
+  const it=state.items.find(i=>i.id===id);
+  state.items=state.items.filter(i=>i.id!==id);
+  const gone=state.saved.filter(l=>l.ids.includes(id));
+  state.saved=state.saved.filter(l=>!l.ids.includes(id));
+  await save();
+  if(cloud){try{await cloud.items.doc(id).delete();for(const l of gone)await cloud.saved.doc(l.id).delete()}catch(e){cloudErr(e)}dropAsset(it?.asset);dropAsset(it?.origAsset)}
+}
+async function putLook(l){
+  state.saved.push(l);state.saved.sort(byAt);await save();
+  if(cloud)try{await cloud.saved.doc(l.id).set(plain(l))}catch(e){cloudErr(e)}
+}
+async function delLook(id){
+  state.saved=state.saved.filter(l=>l.id!==id);await save();
+  if(cloud)try{await cloud.saved.doc(id).delete()}catch(e){cloudErr(e)}
+}
+async function startCloud(){
+  const [d,u]=await Promise.all([window.claude?.use?.("db"),window.claude?.use?.("user")]).catch(()=>[]);
+  if(!d||!u)return;
+  const id=await u.id();if(!id)return;
+  const assets=await window.claude.use("assets").catch(()=>null);
+  const items=d.collection("data/users/"+id),saved=d.doc("data/users/"+id+"/meta").collection("saved");
+  const local=state.synced?null:{items:[...state.items],saved:[...state.saved]};
+  let gotI=false,gotS=false,migrated=!!state.synced;
+  setSync("Conectando à nuvem…");
+  const timer=setTimeout(()=>{if(!gotI)setSync("Sem conexão com a nuvem agora. Mostrando o que está neste aparelho.")},10000);
+  cloud={items,saved,assets};
+  const done=()=>{if(!gotI||!gotS)return;clearTimeout(timer);
+    if(!migrated){migrated=true;migrate(local)}else setSync("Sincronizado: celular e computador veem o mesmo armário.")};
+  items.onSnapshot(s=>{
+    if(!local||migrated){state.items=s.docs.map(x=>({...x.data(),id:x.id})).sort(byAt);save();refresh()}
+    if(!s.metadata.fromCache&&!gotI){gotI=true;done()}
+  },e=>{clearTimeout(timer);setSync("A nuvem não respondeu. Salvando só neste aparelho.");cloud=null});
+  saved.onSnapshot(s=>{
+    if(!local||migrated){state.saved=s.docs.map(x=>({...x.data(),id:x.id})).sort(byAt);save();refresh()}
+    if(!s.metadata.fromCache&&!gotS){gotS=true;done()}
+  },()=>{});
+}
+/* primeira vez: manda pra nuvem o que já estava salvo neste aparelho */
+async function migrate(local){
+  const [ci,cs]=await Promise.all([cloud.items.get(),cloud.saved.get()]).catch(()=>[null,null]);
+  if(!ci||!cs){setSync("Não consegui conectar à nuvem agora.");return}
+  const have=new Set(ci.docs.map(x=>x.id)),haveS=new Set(cs.docs.map(x=>x.id));
+  state.items=ci.docs.map(x=>({...x.data(),id:x.id}));state.saved=cs.docs.map(x=>({...x.data(),id:x.id}));
+  const up=local.items.filter(i=>!have.has(i.id));let n=0;
+  for(const it of up){setSync(`Enviando seu armário pra nuvem: ${++n} de ${up.length}…`);await putItem(it)}
+  for(const l of local.saved.filter(l=>!haveS.has(l.id)))await putLook(l);
+  state.items.sort(byAt);state.saved.sort(byAt);state.synced=true;await save();refresh();
+  setSync("Sincronizado: celular e computador veem o mesmo armário.");
+  if(up.length)toast("Armário enviado pra nuvem");
+}
+function blobOf(dataURL){const [h,b]=dataURL.split(",");const bin=atob(b);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:h.match(/:(.*?);/)[1]})}
+function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const m=640,s=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL("image/jpeg",.78))};img.onerror=rej;img.src=URL.createObjectURL(file)})}
+
+/* ---------- utilidades ---------- */
+function toast(t){const el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>el.hidden=true,2400)}
+function ask(t){return new Promise(r=>{$("dlgTxt").textContent=t;$("dlg").hidden=false;$("dlgOk").onclick=()=>{$("dlg").hidden=true;r(true)};$("dlgNo").onclick=()=>{$("dlg").hidden=true;r(false)}})}
+function chips(el,list,name,type){el.innerHTML=list.map(([v,l])=>`<label class="chip"><input type="${type}" name="${name}" value="${v}">${esc(l)}</label>`).join("")}
+const val=n=>document.querySelector(`input[name=${n}]:checked`)?.value;
+const vals=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(i=>i.value);
+function setVal(n,v){document.querySelectorAll(`input[name=${n}]`).forEach(i=>i.checked=Array.isArray(v)?v.includes(i.value):i.value==String(v))}
+chips($("occPick"),OCC,"occ","radio");setVal("occ","casual");
+chips($("condPick"),COND,"cond","radio");setVal("cond","sol");
+chips($("shWarm"),WARM.map(w=>[String(w[0]),w[1]]),"shw","radio");
+chips($("shOcc"),OCC,"sho","checkbox");
+$("shType").innerHTML=TYPES.map(t=>`<option value="${t[0]}">${esc(t[1])}</option>`).join("");
+$("shColor").innerHTML=COLORS.map(c=>`<option value="${c[0]}">${esc(c[0])}</option>`).join("");
+
+/* ---------- chaves (ficam só neste navegador) ---------- */
+const LS=k=>{try{return localStorage.getItem(k)||""}catch(e){return ""}};
+const keys=()=>({g:LS("k_gemini").trim(),s:LS("k_serper").trim()});
+function keyUI(){const k=keys();$("keyNote").hidden=!!(k.g&&k.s);$("askForm").hidden=!k.g}
+document.addEventListener("click",e=>{if(e.target.closest("[data-cfg]"))openCfg()});
+
+/* ---------- Gemini: reconhece a peça ---------- */
+let gModel=null;
+const ver=n=>parseFloat((n.match(/(\d+(\.\d+)?)/)||[0,0])[1]);
+async function model(key){
+  if(gModel)return gModel;
+  try{const d=await (await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${encodeURIComponent(key)}`)).json();
+    const ok=(d.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")&&/flash/.test(m.name)&&!/lite|image|tts|live|audio|exp|preview|8b|embed|think/.test(m.name));
+    ok.sort((a,b)=>ver(b.name)-ver(a.name));gModel=ok[0]?.name||"models/gemini-2.5-flash";
+  }catch(e){gModel="models/gemini-2.5-flash"}
+  return gModel;
+}
+async function gem(parts){
+  const k=keys().g;if(!k)throw {code:"nokey"};
+  const m=await model(k);
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/${m}:generateContent?key=${encodeURIComponent(k)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json",temperature:.2}})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw {code:r.status===429?"rate_limited":r.status===400||r.status===403?"badkey":"api",message:d.error?.message};
+  const t=(d.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("");
+  return JSON.parse(t.replace(/^\s*```(json)?/,"").replace(/```\s*$/,""));
+}
+const PROMPT=`Foto com uma peça de roupa ou acessório (pode estar no corpo, no cabide, no chão ou num print de loja). Foque na peça principal e identifique exatamente qual produto é.
+Responda só JSON:
+{"n":"nome simples em pt-BR com a marca, ex.: Relógio Casio F-91W ou Camiseta Nike branca","m":"marca ou vazio","t":"${TYPES.map(t=>t[0]).join("|")}","c":"${COLORS.map(c=>c[0]).join("|")}","w":1|2|3,"o":["${OCC.map(o=>o[0]).join('","')}"],"q":"busca pra achar a foto oficial do produto numa loja: marca + modelo + tipo + cor"}
+w: 1 roupa de calor, 2 meia-estação, 3 frio. o: 1 a 4 ocasiões.
+Marca e modelo: só se der pra ver logo, etiqueta ou se o produto for inconfundível; senão deixe a marca vazia e faça a busca com uma descrição genérica (ex.: camiseta lisa branca gola redonda).`;
+async function imgBlob(src){return src.startsWith("data:")?blobOf(src):await (await fetch(src)).blob()}
+async function autoTag(src){
+  const [h,b64]=src.split(",");
+  const r=await gem([{text:PROMPT},{inline_data:{mime_type:h.match(/:(.*?);/)[1],data:b64}}]);
+  const ty=TYPES.find(t=>t[0]===r.t);if(!ty)return null;
+  return {type:ty[0],cat:ty[2],color:COLORS.some(c=>c[0]===r.c)?r.c:"cinza",warm:[1,2,3].includes(+r.w)?+r.w:2,occ:Array.isArray(r.o)?r.o.filter(o=>OCC.some(x=>x[0]===o)):[],name:typeof r.n==="string"&&r.n?r.n.slice(0,60):typeName(ty[0]),brand:typeof r.m==="string"?r.m.slice(0,30):"",q:typeof r.q==="string"?r.q.slice(0,120):""};
+}
+
+/* ---------- Serper: busca a foto do produto no Google Imagens ---------- */
+async function findImages(q){
+  const k=keys().s;if(!k||!q)return [];
+  const r=await fetch("https://google.serper.dev/images",{method:"POST",headers:{"X-API-KEY":k,"Content-Type":"application/json"},body:JSON.stringify({q,num:10,gl:"br",hl:"pt-br"})});
+  if(!r.ok)throw {code:r.status===401||r.status===403?"badkey":"api"};
+  const d=await r.json();
+  return (d.images||[]).filter(x=>/^https:\/\//.test(x.imageUrl||"")).slice(0,8).map(x=>({u:x.imageUrl,t:/^https:\/\//.test(x.thumbnailUrl||"")?x.thumbnailUrl:"",s:String(x.source||x.domain||"").slice(0,40)}));
+}
+/* imagens da internet: se uma não carregar, tenta a miniatura e depois a sua foto */
+document.addEventListener("error",e=>{const t=e.target;if(t.tagName!=="IMG"||!t.dataset.fb)return;let l=[];try{l=JSON.parse(t.dataset.fb)}catch(x){}const n=l.shift();t.dataset.fb=JSON.stringify(l);if(n)t.src=n},true);
+const pic=i=>local[i.id]||(i.web&&!i.useOrig?i.img:(i.orig||i.img));
+const picCls=i=>!local[i.id]&&i.web&&!i.useOrig?"cut":"";
+const fb=i=>i.web&&!i.useOrig?esc(JSON.stringify([i.thumb,i.orig].filter(Boolean))):"[]";
+/* fila: uma foto por vez, pra não estourar limite */
+const local={};let queue=Promise.resolve();
+function classify(id){queue=queue.then(async()=>{
+  const it=state.items.find(i=>i.id===id);if(!it)return;
+  if(it.status!=="pending")await putItem({...it,status:"pending"}),refresh();
+  const src=local[id]||it.orig||it.img;
+  let t=null,err=null;
+  try{t=await autoTag(src)}catch(e){err=e}
+  const cur=state.items.find(i=>i.id===id);if(!cur)return;
+  if(!t){await putItem({...cur,status:"fail"});delete local[id];refresh();
+    if(err?.code==="nokey")toast("Coloque a chave do Gemini nas configurações");
+    else if(err?.code==="badkey")toast("A chave do Gemini não funcionou. Confira nas configurações");
+    else if(err?.code==="rate_limited")toast("Limite grátis do Gemini atingido. Espere um minuto");
+    return}
+  const {q,...tags}=t;
+  let next={...cur,...tags,orig:cur.orig||cur.img,q,status:""};
+  try{const opts=await findImages(q||tags.name);
+    if(opts.length)next={...next,web:1,useOrig:false,img:opts[0].u,thumb:opts[0].t,opts};
+  }catch(e){toast(e?.code==="badkey"?"A chave do Serper não funcionou":"Não consegui buscar a foto na internet")}
+  await putItem(next);
+  delete local[id];refresh();
+})}
+
+/* ---------- abas ---------- */
+const tabs=[...document.querySelectorAll("nav button")];
+let tab="looks";
+function show(t){tab=t;tabs.forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!=="t-"+t);document.querySelector("main").scrollTop=0;refresh()}
+tabs.forEach(b=>b.onclick=()=>show(b.dataset.t));
+function refresh(){
+  updateCounts();
+  if(tab==="closet")renderCloset();
+  if(tab==="add")renderRecent();
+  if(tab==="looks")renderSaved();
+}
+
+/* ---------- adicionar ---------- */
+let recent=[];
+function card(i){
+  const tag=i.status==="pending"?`<span class="tag"><span class="spin"></span>Analisando</span>`:i.status==="fail"||!ready(i)?`<span class="tag bad">Classificar</span>`:"";
+  const sub=ready(i)?`<span><span class="dot" style="background:${colorOf(i.color)[1]}"></span>${esc(i.color)} · ${esc(WARM.find(w=>w[0]===i.warm)?.[1]||"")}</span>`:`<span>${i.status==="pending"?"A IA está olhando a foto…":"Toque pra classificar"}</span>`;
+  return `<button class="card" data-i="${esc(i.id)}"><div class="ph"><img class="${picCls(i)}" alt="${esc(i.name)}" src="${esc(pic(i))}" data-fb="${fb(i)}" referrerpolicy="no-referrer" loading="lazy">${tag}</div><div class="tx"><b>${esc(ready(i)?i.name:"Peça nova")}</b>${sub}</div></button>`;
+}
+function wireCards(root){root.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>openSheet(b.dataset.i))}
+function renderRecent(){
+  const list=recent.map(id=>state.items.find(i=>i.id===id)).filter(Boolean);
+  $("recentWrap").hidden=!list.length;$("recent").innerHTML=list.map(card).join("");wireCards($("recent"));
+}
+async function addFiles(files){
+  files=[...files].filter(f=>f.type.startsWith("image/"));if(!files.length)return;
+  for(const f of files){
+    let img;try{img=await shrink(f)}catch(e){toast("Não consegui abrir uma das fotos");continue}
+    const id=uid();local[id]=img;recent.unshift(id);
+    await putItem({id,name:"Peça nova",type:"",cat:"",color:"",warm:2,occ:[],img,at:Date.now(),status:"pending"});
+    refresh();classify(id);
+  }
+}
+$("files").onchange=$("cam").onchange=e=>{addFiles(e.target.files);e.target.value=""};
+const drop=$("drop");
+drop.ondragover=e=>{e.preventDefault();drop.classList.add("over")};
+drop.ondragleave=()=>drop.classList.remove("over");
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");addFiles(e.dataTransfer.files)};
+
+/* ---------- armário por categoria ---------- */
+function renderCloset(){
+  if(!state.items.length){$("jump").innerHTML="";$("closet").innerHTML=`<div class="empty"><b>Seu armário está vazio</b>Adicione fotos das suas roupas na aba Adicionar.<div class="row" style="justify-content:center;margin-top:14px"><button data-go>Adicionar roupas</button><button class="alt" data-demo>Ver com exemplos</button></div></div>`;$("closet").querySelector("[data-go]").onclick=()=>show("add");$("closet").querySelector("[data-demo]").onclick=loadDemo;return}
+  const groups=[];
+  const todo=state.items.filter(i=>!ready(i));
+  if(todo.length)groups.push(["todo","Para classificar",todo]);
+  TYPES.forEach(([k,l])=>{const g=state.items.filter(i=>ready(i)&&typeOf(i)===k);if(g.length)groups.push([k,l,g])});
+  $("jump").innerHTML=groups.map(([k,l,g])=>`<button class="alt" data-j="${k}">${esc(l)}<b>${g.length}</b></button>`).join("");
+  $("jump").querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>$("g-"+b.dataset.j).scrollIntoView({behavior:"smooth",block:"start"}));
+  $("closet").innerHTML=groups.map(([k,l,g])=>`<div class="cat" id="g-${k}"><h3>${esc(l)} <small>${g.length}</small></h3><div class="grid">${g.map(card).join("")}</div></div>`).join("");
+  wireCards($("closet"));
+}
+
+/* ---------- ficha da peça ---------- */
+let sh=null;
+function openSheet(id){
+  const it=state.items.find(i=>i.id===id);if(!it)return;sh=id;
+  $("shImg").dataset.fb=it.web&&!it.useOrig?JSON.stringify([it.thumb,it.orig].filter(Boolean)):"[]";$("shImg").src=pic(it);$("shImg").className=picCls(it);$("shName").value=ready(it)?it.name:"";$("shBrand").value=it.brand||"";
+  $("shOrig").hidden=!it.web;$("shOrig").textContent=it.useOrig?"Usar foto da internet":"Usar minha foto";
+  $("shWeb").hidden=!it.opts?.length;
+  $("shOpts").innerHTML=(it.opts||[]).map((o,k)=>`<button type="button" data-o="${k}" aria-pressed="${!it.useOrig&&o.u===it.img}" title="${esc(o.s)}"><img alt="Opção ${k+1}" src="${esc(o.t||o.u)}" referrerpolicy="no-referrer" loading="lazy"></button>`).join("");
+  $("shOpts").querySelectorAll("[data-o]").forEach(b=>b.onclick=async()=>{const o=it.opts[+b.dataset.o];const n=await putItem({...state.items.find(i=>i.id===sh),img:o.u,thumb:o.t,web:1,useOrig:false});openSheet(n.id);refresh()});
+  $("shType").value=typeOf(it)||"camiseta";$("shColor").value=it.color||"preto";
+  setVal("shw",it.warm||2);setVal("sho",it.occ||[]);
+  $("shAi").hidden=!keys().g;$("sheet").hidden=false;
+}
+$("shClose").onclick=()=>$("sheet").hidden=true;
+$("sheet").onclick=e=>{if(e.target===$("sheet"))$("sheet").hidden=true};
+$("shSave").onclick=async()=>{
+  const it=state.items.find(i=>i.id===sh);if(!it)return;
+  const ty=TYPES.find(t=>t[0]===$("shType").value);
+  $("sheet").hidden=true;
+  await putItem({...it,type:ty[0],cat:ty[2],color:$("shColor").value,warm:+val("shw")||2,occ:vals("sho"),brand:$("shBrand").value.trim(),name:$("shName").value.trim()||`${ty[1].split(" ")[0]} ${$("shColor").value}`,status:""});
+  refresh();toast("Peça atualizada");
+};
+$("shOrig").onclick=async()=>{const it=state.items.find(i=>i.id===sh);if(!it)return;const n=await putItem({...it,useOrig:!it.useOrig});openSheet(n.id);refresh()};
+$("shAi").onclick=()=>{$("sheet").hidden=true;classify(sh);toast("Analisando de novo…")};
+$("shDel").onclick=async()=>{if(!(await ask("Excluir essa peça do armário?")))return;$("sheet").hidden=true;await delItem(sh);recent=recent.filter(x=>x!==sh);refresh();toast("Peça excluída")};
+
+/* ---------- clima ---------- */
+const temp=$("temp");
+temp.oninput=()=>$("tempLbl").textContent=temp.value+"°C";
+$("gps").onclick=()=>{
+  $("wxMsg").textContent="Buscando clima…";
+  if(!navigator.geolocation){$("wxMsg").textContent="Localização indisponível aqui. Ajuste a temperatura na mão.";return}
+  navigator.geolocation.getCurrentPosition(async p=>{
+    try{
+      const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.coords.latitude.toFixed(2)}&longitude=${p.coords.longitude.toFixed(2)}&current=temperature_2m,precipitation,weather_code,wind_speed_10m&timezone=auto&forecast_days=1`);
+      const c=(await r.json()).current;
+      temp.value=Math.round(c.temperature_2m);temp.oninput();
+      const code=c.weather_code;
+      setVal("cond",(c.precipitation>0||(code>=51&&code<=99))?"chuva":c.wind_speed_10m>30?"vento":code>=2?"nublado":"sol");
+      $("wxMsg").textContent="Clima de agora na sua localização.";
+    }catch(e){$("wxMsg").textContent="Não consegui buscar o clima aqui. Ajuste a temperatura na mão."}
+  },()=>{$("wxMsg").textContent="Localização indisponível aqui. Ajuste a temperatura na mão."},{timeout:10000});
+};
+const ctx=()=>({occ:val("occ")||"casual",t:+temp.value,cond:val("cond")||"sol"});
+/* ---------- motor de looks ---------- */
+const target=t=>t>=26?1:t>=18?2:3;
+function pool(cat,occ){const all=state.items.filter(i=>i.cat===cat&&ready(i));const ok=all.filter(i=>!i.occ?.length||i.occ.includes(occ));return ok.length?ok:all.map(i=>({...i,off:1}))}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function score(parts,t,cond){
+  let s=0;const tw=target(t);
+  parts.forEach(p=>{if(p.off)s-=4;if(p.cat!=="acc"&&p.cat!=="shoes")s-=Math.abs(p.warm-tw)*2.5;if(p.cat==="shoes"&&tw===3&&p.warm===1)s-=3});
+  const loud=[...new Set(parts.filter(p=>!colorOf(p.color)[2]).map(p=>p.color))];
+  if(loud.length>2)s-=4*(loud.length-2);
+  if(loud.includes("estampado")&&loud.length>1)s-=3;
+  if(loud.length===1)s+=1;
+  if(cond==="chuva"&&parts.some(p=>p.cat==="outer"))s+=1.5;
+  return s+Math.random()*1.5;
+}
+/* locked: peças fixas (do editor). Gera opções respeitando o que está travado */
+function build(occ,t,cond,locked=[],want=4){
+  const P=Object.fromEntries(CATS.map(([c])=>[c,pool(c,occ)]));
+  const L=Object.fromEntries(locked.map(p=>[p.cat,p]));
+  const get=c=>L[c]||pick(P[c]);
+  let bases=[];
+  if(L.dress)bases=["d"];else if(L.top||L.bottom)bases=["tb"];else{if(P.top.length&&P.bottom.length)bases.push("tb");if(P.dress.length)bases.push("d")}
+  if(bases[0]==="tb"&&!(L.top||P.top.length)||bases[0]==="tb"&&!(L.bottom||P.bottom.length))return null;
+  if(!bases.length)return null;
+  const needOuter=t<18||cond==="chuva"||cond==="vento",maybeOuter=t<23;
+  const out=[];
+  for(let n=0;n<400;n++){
+    const b=pick(bases);const parts=b==="tb"?[get("top"),get("bottom")]:[get("dress")];
+    if(L.outer||(P.outer.length&&(needOuter||(maybeOuter&&Math.random()<.4))))parts.push(get("outer"));
+    if(L.shoes||P.shoes.length)parts.push(get("shoes"));
+    if(L.acc||(P.acc.length&&Math.random()<.5))parts.push(get("acc"));
+    out.push({parts,s:score(parts,t,cond)});
+  }
+  out.sort((a,b)=>b.s-a.s);
+  const seen=new Set(),res=[];
+  for(const o of out){const k=o.parts.map(p=>p.id).sort().join();if(seen.has(k))continue;seen.add(k);res.push(o);if(res.length===want)break}
+  return res;
+}
+function tip(parts,t,cond){
+  const m=[];
+  if(cond==="chuva")m.push("Vai chover: leve guarda-chuva"+(parts.some(p=>p.cat==="outer")?"":" e um casaco se tiver"));
+  if(t<18&&!parts.some(p=>p.cat==="outer"))m.push("Está frio e não achei casaco no armário");
+  if(t>=28)m.push("Dia quente: prefira tecidos leves");
+  const loud=[...new Set(parts.filter(p=>!colorOf(p.color)[2]).map(p=>p.color))];
+  m.push(loud.length===0?"Tudo neutro: combina fácil, um acessório colorido dá vida":loud.length===1?`Destaque no ${loud[0]}, o resto neutro equilibra`:"Combinação com mais cor, look mais ousado");
+  return m.join(". ")+".";
+}
+const order=["outer","top","dress","bottom","shoes","acc"];
+const sortP=ps=>[...ps].sort((a,b)=>order.indexOf(a.cat)-order.indexOf(b.cat));
+function svg(cat,hex){
+  const shapes={top:`<path d="M60 40l40-18h40l40 18 30 40-30 18-15-15v115H75V83L60 98 30 80z"/>`,bottom:`<path d="M70 30h100l12 190h-45l-17-130-17 130H58z"/>`,dress:`<path d="M95 25h50l10 45 45 150H40L85 70z"/>`,outer:`<path d="M55 40l40-18 25 30 25-30 40 18 30 50-28 14v116H55V104L27 90z"/><path d="M120 52v168" stroke="#0004" stroke-width="4"/>`,shoes:`<path d="M30 150c0-30 10-50 30-50s30 20 60 30 60 10 80 20v30H30z"/>`,acc:`<rect x="60" y="80" width="120" height="100" rx="14"/><path d="M90 80c0-40 60-40 60 0" fill="none" stroke="${hex}" stroke-width="10"/>`};
+  return "data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><rect width="240" height="240" fill="#f4f1ea"/><g fill="${hex}" stroke="#0003" stroke-width="3">${shapes[cat]}</g></svg>`);
+}
+
+function tip(parts,t,cond){
+  const m=[];
+  if(cond==="chuva")m.push("Vai chover: leve guarda-chuva");
+  if(t<18&&!parts.some(p=>p.cat==="outer"))m.push("Está frio e não há casaco no armário");
+  const loud=[...new Set(parts.filter(p=>!colorOf(p.color)[2]).map(p=>p.color))];
+  m.push(loud.length===0?"Tudo neutro, combina fácil":loud.length===1?`Destaque no ${loud[0]}, o resto neutro equilibra`:"Mais cor, look mais ousado");
+  return m.join(". ")+".";
+}
+const shown={};
+function lookCard(key,parts,title,extra,btn){
+  shown[key]=parts;
+  return `<article class="look"><div class="hd"><h3>${esc(title)}</h3>${btn}</div><div class="pcs">${sortP(parts).map(p=>`<figure><div class="ph"><img class="${picCls(p)}" alt="${esc(p.name)}" src="${esc(pic(p))}" data-fb="${fb(p)}" referrerpolicy="no-referrer" loading="lazy"></div><figcaption>${esc(p.name)}</figcaption></figure>`).join("")}</div>${extra?`<p>${esc(extra)}</p>`:""}</article>`;
+}
+const saveBtn=k=>`<button class="alt" data-sv="${k}">Salvar</button>`;
+function wireSave(root){root.querySelectorAll("[data-sv]").forEach(b=>b.onclick=async()=>{const c=ctx();await putLook({id:uid(),ids:shown[b.dataset.sv].map(p=>p.id),occ:c.occ,t:c.t,at:Date.now()});b.textContent="Salvo";b.disabled=true;renderSaved();toast("Look salvo")})}
+function needMore(){$("looks").innerHTML=`<div class="empty" style="grid-column:1/-1"><b>Faltam peças</b>Pra montar um look preciso de pelo menos uma parte de cima e uma de baixo, ou um vestido.<div class="row" style="justify-content:center;margin-top:14px"><button data-go>Adicionar roupas</button><button class="alt" data-demo>Ver com exemplos</button></div></div>`;$("looks").querySelector("[data-go]").onclick=()=>show("add");$("looks").querySelector("[data-demo]").onclick=async()=>{await loadDemo();$("gen").click()}}
+$("gen").onclick=()=>{
+  const {occ,t,cond}=ctx();$("askMsg").hidden=true;
+  const r=build(occ,t,cond);
+  if(!r)return needMore();
+  $("genMsg").textContent="Toque de novo pra ver outras opções.";
+  $("looks").innerHTML=r.map((o,i)=>lookCard("g"+i,o.parts,`Look ${i+1}`,tip(o.parts,t,cond),saveBtn("g"+i))).join("");
+  wireSave($("looks"));
+};
+
+/* ---------- estilista (opcional, modelo rápido) ---------- */
+$("askForm").onsubmit=async e=>{
+  e.preventDefault();const q=$("askIn").value.trim();if(!q||!keys().g)return;
+  const items=state.items.filter(ready);
+  if(items.length<2)return toast("Adicione roupas primeiro");
+  const {occ,t,cond}=ctx();
+  $("askBtn").disabled=true;$("askMsg").hidden=false;$("askMsg").textContent="O estilista está montando…";$("looks").innerHTML="";
+  const closet=items.map(i=>[i.id,i.name,typeName(typeOf(i)),i.color,i.warm]);
+  const prompt=`Você é um estilista. Armário [id,nome,tipo,cor,clima 1calor-3frio]: ${JSON.stringify(closet)}
+Clima: ${t}°C, ${cond}. Ocasião marcada: ${occName(occ)}. Pedido: ${q}
+Monte 1 a 3 looks só com esses ids (parte de cima+baixo ou vestido, calçado, casaco se frio/chuva). Responda só JSON: {"m":"1 frase em pt-BR","l":[{"t":"nome do look","i":["id"],"p":"por que, 1 frase"}]}`;
+  try{
+    const r=await gem([{text:prompt}]);
+    const ok=new Map(items.map(i=>[i.id,i]));
+    $("askMsg").textContent=String(r.m||"");
+    $("looks").innerHTML=(Array.isArray(r.l)?r.l:[]).slice(0,3).map((l,k)=>{const parts=(Array.isArray(l.i)?l.i:[]).map(id=>ok.get(id)).filter(Boolean);return parts.length?lookCard("e"+k,parts,String(l.t||"Look"),String(l.p||""),saveBtn("e"+k)):""}).join("");
+    wireSave($("looks"));
+  }catch(err){$("askMsg").textContent=err?.code==="rate_limited"?"Muitos pedidos seguidos. Espere um pouco.":"Não consegui agora. Tente de novo."}
+  $("askBtn").disabled=false;
+};
+
+/* ---------- salvos ---------- */
+function renderSaved(){
+  const map=Object.fromEntries(state.items.map(i=>[i.id,i]));
+  const list=state.saved.map(l=>({...l,parts:l.ids.map(id=>map[id]).filter(Boolean)})).filter(l=>l.parts.length);
+  $("savedWrap").hidden=!list.length;
+  $("saved").innerHTML=list.map(l=>lookCard("s"+l.id,l.parts,`${occName(l.occ)} · ${l.t}°C`,"",`<button class="ghost" data-d="${esc(l.id)}">Remover</button>`)).join("");
+  $("saved").querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{await delLook(b.dataset.d);renderSaved()});
+}
+
+/* ---------- contadores ---------- */
+function updateCounts(){
+  const c=k=>state.items.filter(i=>i.cat===k&&ready(i)).length;
+  const base=c("top")*c("bottom")+c("dress");
+  $("nPieces").textContent=state.items.length;
+  $("nLooks").textContent=base?(base*Math.max(1,c("shoes"))*(1+c("outer"))*(1+c("acc"))).toLocaleString("pt-BR"):0;
+}
+
+/* ---------- exemplos ---------- */
+async function loadDemo(){
+  const d=[["Camiseta branca","camiseta","branco",1,[]],["Camisa azul","camisa","azul",2,["trabalho","encontro"]],["Suéter cinza","moletom","cinza",3,[]],["Calça jeans","calca","jeans",2,[]],["Calça preta","calca","preto",2,["trabalho","formal","festa","encontro"]],["Bermuda bege","short","bege",1,["casual","praia"]],["Vestido preto","vestido","preto",1,["festa","encontro"]],["Jaqueta jeans","casaco","jeans",2,["casual","encontro"]],["Tênis branco","calcado","branco",2,["casual","academia","encontro"]],["Sapato marrom","calcado","marrom",2,["trabalho","formal","festa"]],["Bolsa caramelo","bolsa","marrom",2,[]]];
+  let k=0;for(const [name,type,color,warm,occ] of d){const cat=TYPES.find(t=>t[0]===type)[2];await putItem({id:uid(),name,type,cat,color,warm,occ,img:svg(cat,colorOf(color)[1]),at:Date.now()-(k++),demo:1})}
+  refresh();toast("Exemplos carregados. Dá pra excluir depois.");
+}
+
+/* ---------- configurações e backup ---------- */
+function openCfg(){const k=keys();$("kG").value=k.g;$("kS").value=k.s;$("cfgMsg").textContent="";$("cfg").hidden=false}
+$("cfgBtn").onclick=openCfg;
+$("cfgClose").onclick=()=>$("cfg").hidden=true;
+$("cfgSave").onclick=async()=>{
+  try{localStorage.setItem("k_gemini",$("kG").value.trim());localStorage.setItem("k_serper",$("kS").value.trim())}catch(e){}
+  gModel=null;keyUI();$("cfgMsg").textContent="Testando…";
+  const m=[];
+  if(keys().g){try{await gem([{text:'Responda só {"ok":true}'}]);m.push("Gemini funcionando ("+(gModel||"").replace("models/","")+").")}catch(e){m.push("Gemini: "+(e.code==="badkey"?"chave inválida.":e.code==="rate_limited"?"limite atingido, tente daqui a pouco.":"não respondeu."))}}else m.push("Sem chave do Gemini.");
+  if(keys().s){try{const r=await findImages("camiseta branca");m.push(r.length?"Serper funcionando.":"Serper respondeu sem imagens.")}catch(e){m.push("Serper: "+(e.code==="badkey"?"chave inválida.":"não respondeu (pode ser bloqueio do navegador)."))}}else m.push("Sem chave do Serper.");
+  $("cfgMsg").textContent=m.join(" ");
+};
+$("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({items:state.items,saved:state.saved})],{type:"application/json"}));a.download="meu-armario-backup.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$("imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const d=JSON.parse(await f.text());const have=new Set(state.items.map(i=>i.id)),haveS=new Set(state.saved.map(l=>l.id));let n=0;
+    for(const it of d.items||[])if(it&&it.id&&!have.has(it.id)){state.items.push(it);n++}
+    for(const l of d.saved||[])if(l&&l.id&&!haveS.has(l.id))state.saved.push(l);
+    state.items.sort(byAt);state.saved.sort(byAt);await save();refresh();$("cfg").hidden=true;toast(`${n} peça(s) importada(s)`)}catch(err){toast("Arquivo inválido")}};
+
+load().then(()=>{keyUI();
+  /* peças antigas ganham categoria detalhada */
+  state.items.forEach(i=>{if(!i.type&&i.cat)i.type=DEF[i.cat]});
+  show(state.items.length?"looks":"add");
+});
+}
+</script>
+</body>
+</html>
