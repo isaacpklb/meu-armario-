@@ -23,7 +23,8 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-html{background:#1b2f5b}
+html{background:linear-gradient(#1b2f5b 50%,var(--card) 50%)}
+body{position:fixed;inset:0;height:auto!important;width:100%}
 .top{background:#1b2f5b!important;box-shadow:none;border:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
 h1{white-space:nowrap;font-size:25px;font-weight:800;margin:0;letter-spacing:-.01em}
@@ -36,7 +37,7 @@ p{margin:0}
 .top .stats span{background:#f3e3c7;color:#4a3720;padding:6px 13px;border-radius:999px;font-weight:700}
 .top #cfgBtn{margin-left:auto}
 .top .stats b{font-weight:800}
-nav{display:flex;gap:6px;order:3;margin:0;padding:8px max(12px,env(safe-area-inset-left)) max(8px,calc(env(safe-area-inset-bottom) - 14px));background:var(--card);border-radius:26px 26px 0 0;box-shadow:0 -6px 24px rgba(74,55,32,.10)}
+nav{display:flex;gap:6px;order:3;margin:0;padding:8px max(12px,env(safe-area-inset-left)) max(4px,calc(env(safe-area-inset-bottom) - 22px));background:var(--card);border-radius:26px 26px 0 0;box-shadow:0 -6px 24px rgba(74,55,32,.10)}
 nav button{flex:1;border:0;background:none;color:var(--soft);font:800 15px Nunito,sans-serif;padding:8px 4px;min-height:64px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
 nav button svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 nav button[aria-selected=true]{color:var(--greenInk);background:var(--greenSoft)}
@@ -865,7 +866,7 @@ load().then(()=>{keyUI();
 </script>
 <script>
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-16f";
+const VER="2026-12-16g";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
