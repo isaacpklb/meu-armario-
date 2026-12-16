@@ -836,5 +836,14 @@ load().then(()=>{keyUI();
 });
 }
 </script>
+<script>
+/* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
+const VER="2026-12-16c";
+async function checkUpdate(){
+  try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
+    if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
+}
+checkUpdate();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate()});
+</script>
 </body>
 </html>
