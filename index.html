@@ -23,6 +23,8 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
+html{background:#1b2f5b}
+.top{background:#1b2f5b!important;box-shadow:none;border:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
 h1{white-space:nowrap;font-size:25px;font-weight:800;margin:0;letter-spacing:-.01em}
 h2{font-size:30px;line-height:1.1;font-weight:800;margin:0 0 6px;letter-spacing:-.02em}
@@ -863,7 +865,7 @@ load().then(()=>{keyUI();
 </script>
 <script>
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-16e";
+const VER="2026-12-16f";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
