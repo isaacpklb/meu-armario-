@@ -283,6 +283,9 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
 <div class="sheet" id="cfg" hidden><div>
   <h2 style="font-size:24px">Configurações</h2>
   <p style="color:var(--soft);font-size:14px">As chaves ficam salvas só neste navegador. As duas são gratuitas.</p>
+  <span class="lbl">Roupas do armário</span>
+  <div class="chips" id="genPick"></div>
+  <p style="font-size:13px;color:var(--soft);margin-top:6px">A busca de fotos traz só peças desse tipo.</p>
   <span class="lbl">Chave do Gemini (reconhece a peça)</span>
   <input id="kG" autocomplete="off" placeholder="Cole a chave aqui">
   <p style="font-size:13px;color:var(--soft);margin-top:6px">Crie em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, entrando com sua conta Google. Não pede cartão.</p>
@@ -488,9 +491,14 @@ async function autoTag(src,hint=""){
 }
 
 /* ---------- Serper: busca a foto do produto no Google Imagens ---------- */
+const GEN=[["m","Masculinas"],["f","Femininas"],["x","Todas"]];
+const gen=()=>{const g=LS("genero");return GEN.some(x=>x[0]===g)?g:"m"};
+const genQ=()=>({m:" masculino -feminino -feminina -mulher -women",f:" feminino -masculino -homem -men",x:""})[gen()];
+const genBad=()=>({m:/feminin|mulher|women|woman|ladies|lady|\bgirl|menina|gestante|plus size feminino/,f:/masculin|\bhomem|\bmen\b|\bman\b|menino/,x:/$^/})[gen()];
+const genTxt=()=>({m:"A pessoa só usa roupa MASCULINA: peça feminina (corte, modelagem ou foto de mulher) é outra coisa, m = 0.",f:"A pessoa só usa roupa FEMININA: peça masculina é outra coisa, m = 0.",x:""})[gen()];
 async function findImages(q){
   const k=keys().s;if(!k||!q)return [];
-  const r=await fetch("https://google.serper.dev/images",{method:"POST",headers:{"X-API-KEY":k,"Content-Type":"application/json"},body:JSON.stringify({q:q+" -look -outfit -pinterest",num:20,gl:"br",hl:"pt-br"})});
+  const r=await fetch("https://google.serper.dev/images",{method:"POST",headers:{"X-API-KEY":k,"Content-Type":"application/json"},body:JSON.stringify({q:q+genQ()+" -look -outfit -pinterest",num:20,gl:"br",hl:"pt-br"})});
   if(!r.ok)throw {code:r.status===401||r.status===403?"badkey":"api"};
   const d=await r.json();
   return (d.images||[]).filter(x=>/^https:\/\//.test(x.imageUrl||"")).slice(0,20).map(x=>({u:x.imageUrl,t:/^https:\/\//.test(x.thumbnailUrl||"")?x.thumbnailUrl:"",s:String(x.source||x.domain||"").slice(0,40),d:String(x.domain||x.link||"").slice(0,80),n:String(x.title||"").slice(0,120),w:+x.imageWidth||0,h:+x.imageHeight||0}));
@@ -502,7 +510,7 @@ const LOOKW=/\blook|outfit|usando|street ?style|como usar|como combinar|inspira|
 function preRank(opts,it){
   const brand=norm(it.brand),model=norm(it.model),ty=norm(typeName(typeOf(it)).split(" ")[0]).replace(/s$/,"");
   return opts.map((o,i)=>{const hay=norm(o.s+" "+o.d+" "+o.n);let sc=-i*.15;
-    if(STORES.test(hay))sc+=3;if(SOCIAL.test(hay))sc-=5;if(LOOKW.test(norm(o.n)))sc-=4;
+    if(STORES.test(hay))sc+=3;if(SOCIAL.test(hay))sc-=5;if(genBad().test(hay))sc-=8;if(LOOKW.test(norm(o.n)))sc-=4;
     if(brand&&hay.includes(brand))sc+=3;if(model&&norm(o.n).includes(model))sc+=2;if(ty&&norm(o.n).includes(ty))sc+=1;
     if(o.w&&o.h){const r=o.w/o.h;if(r>1.6)sc-=2;if(o.w<250)sc-=1}
     return {...o,sc}}).sort((a,b)=>b.sc-a.sc);
@@ -516,7 +524,7 @@ async function aiRank(opts,it){
   const parts=await Promise.all(cand.map(o=>imgPart(o.t||o.u).catch(()=>({file_data:{mime_type:"image/jpeg",file_uri:o.t||o.u}}))));
   const ref=!it.textOnly&&/^data:image\/(jpeg|png|webp)/.test(it.orig||"")?it.orig:"";
   const msg=[{text:`Estou procurando a foto de loja desta peça: ${it.name}${it.brand?` (marca ${it.brand})`:""}, ${typeName(typeOf(it))}, cor ${it.tone||it.color}.${ref?" A primeira imagem é a foto da pessoa; as outras são candidatas numeradas a partir de 1.":" As imagens a seguir são candidatas numeradas a partir de 1."}
-Pra cada candidata diga: m = quanto é a mesma peça (3 mesmo produto, mesma marca/modelo/cor; 2 muito parecida; 1 só o mesmo tipo; 0 outra coisa), p = true se mostra SÓ a peça, sem pessoa vestindo, sem manequim de corpo inteiro, f = true se o fundo é limpo (branco ou liso).
+Pra cada candidata diga: m = quanto é a mesma peça (3 mesmo produto, mesma marca/modelo/cor; 2 muito parecida; 1 só o mesmo tipo; 0 outra coisa), p = true se mostra SÓ a peça, sem pessoa vestindo, sem manequim de corpo inteiro, f = true se o fundo é limpo (branco ou liso). ${genTxt()}
 Títulos das candidatas, na ordem: ${JSON.stringify(cand.map(o=>o.n))}.
 Depois, usando as fotos e os títulos, confira a peça: n = nome da peça (regra abaixo); b = marca (mantenha "${it.brand||""}" se ${it.hint?"a pessoa escreveu":"não tiver certeza"}${it.hint?`: "${it.hint}"`:""}); fa = tecido; s = estilo; w = clima (1 calor, 2 meia-estação, 3 frio); o = ocasiões.
 ${RULES}
@@ -544,7 +552,7 @@ async function withWeb(it,q){
   if(!keys().s||!q)return it;
   try{let opts=await findImages(q);
     if(!opts.length)return {...it,err:"Nenhuma foto achada pra: "+q};
-    opts=preRank(opts,it);const rk=await aiRank(opts,it);const meta=rk.meta;opts=rk.slice(0,8).map(({sc,ai,w,h,d,...o})=>o);
+    opts=preRank(opts,it);const rk=await aiRank(opts,it);const meta=rk.meta;opts=rk.filter(o=>!genBad().test(norm(o.s+" "+o.d+" "+o.n)));if(!opts.length)opts=rk;opts=opts.slice(0,8).map(({sc,ai,w,h,d,...o})=>o);
     let out={...it,web:1,useOrig:false,img:opts[0].u,thumb:opts[0].t,opts,q,pick:opts.length>1?1:0};
     if(meta){out={...out,name:meta.name||out.name,brand:it.hint?out.brand:(meta.brand||out.brand),fabric:meta.fabric||out.fabric||"",style:meta.style||out.style||"",warm:meta.warm||out.warm,occ:meta.occ.length?meta.occ:out.occ,checked:1}}
     return out;
@@ -985,7 +993,7 @@ async function loadDemo(){
 }
 
 /* ---------- configurações e backup ---------- */
-function openCfg(){const k=keys();$("kG").value=k.g;$("kS").value=k.s;$("cfgMsg").textContent="";$("cfg").hidden=false}
+function openCfg(){$("genPick").innerHTML=GEN.map(([v,l])=>`<label class="chip"><input type="radio" name="gen" value="${v}"${gen()===v?" checked":""}>${l}</label>`).join("");$("genPick").onchange=e=>{try{localStorage.setItem("genero",e.target.value)}catch(x){}toast("Pronto. As próximas buscas seguem isso.")};const k=keys();$("kG").value=k.g;$("kS").value=k.s;$("cfgMsg").textContent="";$("cfg").hidden=false}
 $("cfgBtn").onclick=openCfg;
 $("cfgClose").onclick=()=>$("cfg").hidden=true;
 $("cfgSave").onclick=async()=>{
@@ -1032,7 +1040,7 @@ function resetVP(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT
 document.addEventListener("focusout",()=>setTimeout(resetVP,80));
 window.visualViewport&&visualViewport.addEventListener("resize",()=>setTimeout(resetVP,80));
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-16o";
+const VER="2026-12-16p";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
