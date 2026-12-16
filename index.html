@@ -95,7 +95,9 @@ label.chip:focus-within{outline:2.5px solid var(--green);outline-offset:2px}
 .look figcaption{padding:4px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .look .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
 .look .hd button{min-height:36px;padding:4px 14px;font-size:14px}
-.look p{font-size:14px;color:var(--soft);margin-top:10px}
+.look p{font-size:15px;color:var(--soft);margin-top:10px}
+.look .swap{color:var(--greenInk);background:var(--greenSoft);padding:8px 12px;border-radius:14px}
+.look .sc{font-size:13px;font-weight:800;background:#f3e3c7;color:#4a3720;padding:2px 9px;border-radius:999px;vertical-align:2px;margin-left:4px}
 .ask{display:flex;gap:8px;margin-top:12px}
 .ask input{flex:1;border-radius:999px}
 .empty{background:var(--card);border-radius:28px;padding:34px 22px;text-align:center;color:var(--soft);box-shadow:var(--sh)}
@@ -415,10 +417,10 @@ const PROMPT=`Você é especialista em moda e produtos. Identifique a peça de r
 Descubra marca e modelo sempre que puder: leia logo, etiqueta, estampa, bordado, palmilha, sola, zíper e botões, e reconheça formatos típicos (swoosh = Nike; três listras ou trevo = Adidas; jacaré = Lacoste; cavalinho = Ralph Lauren; bandeira = Tommy Hilfiger; formato de Air Force 1, Air Max, Dunk, Stan Smith, Samba, Superstar, Old Skool, Converse All Star, New Balance 550/574/9060, Birkenstock, Havaianas; marcas brasileiras como Reserva, Osklen, Hering, Aramis, Insider, Farm, Richards; varejo como Zara, Renner, C&A, Uniqlo).
 Se tiver um bom palpite, use. Se não der mesmo, deixe a marca vazia e descreva a peça.
 Responda só JSON:
-{"n":"nome simples em pt-BR com marca e modelo, ex.: Tênis Nike Air Force 1 branco, Polo Lacoste azul-marinho, Camiseta lisa branca","m":"marca ou vazio","d":"modelo ou vazio","t":"${TYPES.map(t=>t[0]).join("|")}","c":"${COLORS.map(c=>c[0]).join("|")}","f":"tecido provável, 1 a 3 palavras","s":"estilo: básico, streetwear, esportivo, social, clássico, praia ou festa","w":1|2|3,"o":["${OCC.map(o=>o[0]).join('","')}"],"q":"busca pra achar a foto oficial do produto numa loja: marca + modelo + tipo + cor"}
+{"n":"nome simples em pt-BR com marca e modelo, ex.: Tênis Nike Air Force 1 branco, Polo Lacoste azul-marinho, Camiseta lisa branca","m":"marca ou vazio","d":"modelo ou vazio","t":"${TYPES.map(t=>t[0]).join("|")}","c":"${COLORS.map(c=>c[0]).join("|")}","h":"tom exato da cor, ex.: off-white, azul-claro, verde-oliva, cinza-mescla, caramelo, vinho","f":"tecido provável, 1 a 3 palavras","s":"estilo: básico, streetwear, esportivo, social, clássico, praia ou festa","w":1|2|3,"o":["${OCC.map(o=>o[0]).join('","')}"],"q":"busca pra achar a foto oficial do produto numa loja: marca + modelo + tipo + cor"}
 ${RULES}`;
 async function imgBlob(src){return src.startsWith("data:")?blobOf(src):await (await fetch(src)).blob()}
-const SCHEMA={type:"OBJECT",properties:{n:{type:"STRING"},m:{type:"STRING"},t:{type:"STRING",enum:TYPES.map(t=>t[0])},c:{type:"STRING",enum:COLORS.map(c=>c[0])},w:{type:"INTEGER"},o:{type:"ARRAY",items:{type:"STRING",enum:OCC.map(o=>o[0])}},q:{type:"STRING"},d:{type:"STRING"},f:{type:"STRING"},s:{type:"STRING"}},required:["n","m","t","c","w","o","q"]};
+const SCHEMA={type:"OBJECT",properties:{n:{type:"STRING"},m:{type:"STRING"},t:{type:"STRING",enum:TYPES.map(t=>t[0])},c:{type:"STRING",enum:COLORS.map(c=>c[0])},w:{type:"INTEGER"},o:{type:"ARRAY",items:{type:"STRING",enum:OCC.map(o=>o[0])}},q:{type:"STRING"},d:{type:"STRING"},f:{type:"STRING"},s:{type:"STRING"},h:{type:"STRING"}},required:["n","m","t","c","w","o","q"]};
 const norm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const SYN=[[/\bbone|chapeu|oculos|viseira|bucket|gorro|touca|bandana|cabeca/,"cabeca"],[/relogio|cinto|colar|pulseira|brinco|anel|lenco|gorro|meia/,"acessorio"],[/bolsa|mochila|carteira|pochete/,"bolsa"],[/tenis|sapato|bota|sandalia|chinelo|salto|mocassim|calcado/,"calcado"],[/jaqueta|casaco|blazer|sobretudo|corta|parka|colete/,"casaco"],[/moletom|sueter|cardigan|tricot|malha/,"moletom"],[/camisa|polo/,"camisa"],[/camiseta|blusa|regata|top|cropped|body/,"camiseta"],[/bermuda|short/,"short"],[/saia/,"saia"],[/vestido|macacao/,"vestido"],[/calca|jeans|legging/,"calca"]];
 function pickType(r){const v=norm(r.t);let ty=TYPES.find(t=>t[0]===v);if(ty)return ty;const hay=v+" "+norm(r.n);for(const [re,k] of SYN)if(re.test(hay))return TYPES.find(t=>t[0]===k);return null}
@@ -429,7 +431,7 @@ async function autoTag(src,hint=""){
   const r=await gem(parts,SCHEMA);
   const ty=pickType(r);if(!ty)throw {code:"format",message:"não reconheci o tipo da peça ("+String(r.t||"vazio").slice(0,30)+")"};
   r.c=norm(r.c);
-  return {type:ty[0],cat:ty[2],color:COLORS.some(c=>c[0]===r.c)?r.c:"cinza",warm:[1,2,3].includes(+r.w)?+r.w:2,occ:Array.isArray(r.o)?r.o.filter(o=>OCC.some(x=>x[0]===o)):[],name:typeof r.n==="string"&&r.n?r.n.slice(0,60):typeName(ty[0]),brand:typeof r.m==="string"?r.m.slice(0,30):"",model:typeof r.d==="string"?r.d.slice(0,40):"",fabric:typeof r.f==="string"?r.f.slice(0,30):"",style:typeof r.s==="string"?r.s.slice(0,20):"",q:typeof r.q==="string"?r.q.slice(0,120):""};
+  return {type:ty[0],cat:ty[2],color:COLORS.some(c=>c[0]===r.c)?r.c:"cinza",warm:[1,2,3].includes(+r.w)?+r.w:2,occ:Array.isArray(r.o)?r.o.filter(o=>OCC.some(x=>x[0]===o)):[],name:typeof r.n==="string"&&r.n?r.n.slice(0,60):typeName(ty[0]),brand:typeof r.m==="string"?r.m.slice(0,30):"",model:typeof r.d==="string"?r.d.slice(0,40):"",tone:typeof r.h==="string"?r.h.slice(0,30):"",fabric:typeof r.f==="string"?r.f.slice(0,30):"",style:typeof r.s==="string"?r.s.slice(0,20):"",q:typeof r.q==="string"?r.q.slice(0,120):""};
 }
 
 /* ---------- Serper: busca a foto do produto no Google Imagens ---------- */
@@ -639,6 +641,12 @@ function pool(cat,occ,t,cond){
   return ok.length?ok:all.map(i=>({...i,off:1}));
 }
 const pick=a=>a[Math.floor(Math.random()*a.length)];
+/* pares de cor: + combinam, - brigam */
+const GOOD=["marinho+branco","marinho+bege","bege+branco","cinza+marinho","preto+cinza","preto+branco","jeans+branco","jeans+bege","jeans+cinza","jeans+preto","verde+bege","verde+branco","verde+marrom","marrom+bege","marrom+branco","azul+bege","azul+branco","azul+cinza","vermelho+marinho","vermelho+jeans","rosa+cinza","rosa+branco","amarelo+marinho","amarelo+jeans","laranja+marinho","roxo+cinza","marrom+jeans","marinho+jeans"];
+const BAD=["vermelho+verde","vermelho+rosa","vermelho+laranja","laranja+rosa","roxo+amarelo","roxo+laranja","verde+azul","azul+roxo","preto+marrom","preto+marinho","amarelo+rosa","verde+rosa","laranja+azul"];
+const pairKey=(a,b)=>[a,b].sort().join("+");
+const GSET=new Set(GOOD.map(x=>pairKey(...x.split("+")))),BSET=new Set(BAD.map(x=>pairKey(...x.split("+"))));
+function harmony(cols){let h=0;const u=[...new Set(cols)];for(let i=0;i<u.length;i++)for(let j=i+1;j<u.length;j++){const k=pairKey(u[i],u[j]);if(GSET.has(k))h+=1.5;else if(BSET.has(k))h-=3}return h}
 function score(parts,t,cond,occ){
   let s=0;const tw=target(t);
   parts.forEach(p=>{if(p.off)s-=4;if(p.cat!=="shoes")s-=Math.abs(p.warm-tw)*2.5;if(p.cat==="shoes"&&tw===3&&p.warm===1)s-=3});
@@ -646,6 +654,7 @@ function score(parts,t,cond,occ){
   const f=parts.map(formal);const spread=Math.max(...f)-Math.min(...f);if(spread>1.2)s-=(spread-1.2)*4;
   const want={formal:3,trabalho:2.2,festa:1.8,encontro:1.6,casual:1,praia:0.4,academia:0.4}[occ]??1;
   s-=Math.abs(f.reduce((a,b)=>a+b,0)/f.length-want)*1.5;
+  s+=harmony(parts.map(p=>p.color));
   const loud=[...new Set(parts.filter(p=>!colorOf(p.color)[2]).map(p=>p.color))];
   if(loud.length>2)s-=4*(loud.length-2);
   if(loud.includes("estampado")&&loud.length>1)s-=3;
@@ -681,14 +690,29 @@ function diverse(out,want){
   return res;
 }
 /* estilista com IA: monta os looks como uma pessoa de moda montaria */
-const STYLE=`Regras de estilo:
+const STYLE=`ESTRUTURA
 - Um look é: parte de cima + parte de baixo (ou vestido) + calçado. Sem acessórios.
-- Casaco, jaqueta, suéter ou moletom por cima só quando faz frio (abaixo de ~20°C), chuva ou vento. Acima de 26°C nada de moletom, suéter, casaco ou peça de frio: camiseta, polo, regata ou camisa leve com bermuda, short, saia ou calça leve.
-- Todas as peças no mesmo nível de formalidade e servindo pra ocasião: camisa social não vai com bermuda de praia; tênis de corrida não vai com calça social; academia é roupa esportiva.
-- Cores: base neutra (branco, preto, cinza, bege, marinho, jeans) com no máximo uma cor forte; nunca dois estampados; evite cima e baixo da mesma cor, salvo conjunto ou jeans.
-- Combinações clássicas que funcionam: marinho+branco, bege+branco, preto+cinza, jeans+branco, verde-oliva+bege.
-- Os looks precisam ser diferentes entre si: não repita a mesma parte de cima nem a mesma de baixo, se o armário tiver opções.`;
-const LOOKSCHEMA={type:"OBJECT",properties:{l:{type:"ARRAY",items:{type:"OBJECT",properties:{t:{type:"STRING"},i:{type:"ARRAY",items:{type:"INTEGER"}},p:{type:"STRING"}},required:["t","i","p"]}}},required:["l"]};
+- Casaco, jaqueta, suéter ou moletom por cima só com frio (abaixo de ~20°C), chuva ou vento. Acima de 26°C nada de peça de frio: camiseta, polo, regata ou camisa leve com bermuda, short, saia ou calça leve.
+
+TEORIA DE COR
+- Regra 60-30-10: uma cor domina (geralmente a peça maior), uma apoia, e no máximo um destaque pequeno.
+- Neutros (branco, off-white, preto, cinza, bege, caramelo, marrom, marinho, jeans) combinam entre si e seguram qualquer cor forte. Use no máximo UMA cor forte por look.
+- Temperatura: tons quentes (bege, caramelo, marrom, terracota, mostarda, verde-oliva, vinho, off-white) conversam entre si; tons frios (cinza, marinho, azul, preto, branco puro, verde-garrafa) também. Misturar quente e frio funciona quando um deles é neutro (ex.: marinho + bege).
+- Contraste: claro com escuro dá um look nítido e arrumado (marinho+branco, preto+off-white); tom sobre tom (vários tons de bege, ou de azul) fica sofisticado se variar a textura ou a intensidade.
+- Cores análogas (vizinhas: azul e verde, bege e marrom, vinho e rosa queimado) são harmônicas e seguras.
+- Complementares fortes (vermelho+verde, laranja+azul, roxo+amarelo) só se uma delas for bem apagada/pastel; senão brigam.
+- Evite: dois tons quase iguais que não batem (dois pretos ou dois marinhos diferentes, um parecendo desbotado), preto com marinho em look social, marrom com preto em look formal, mais de um estampado, estampa grande com outra peça chamativa.
+- Calçado: deve repetir ou acalmar uma cor do look; tênis branco e calçado neutro conectam quase tudo; calçado colorido só se a roupa for neutra.
+- Combinações certeiras: marinho+branco, marinho+bege, bege+branco, cinza+marinho, preto+cinza+branco, jeans+branco, jeans+bege, verde-oliva+bege/branco, caramelo+off-white, vinho+cinza.
+
+TEORIA DE ESTILO
+- Formalidade igual em todas as peças. Exceção boa: smart casual (alfaiataria com camiseta lisa boa ou tênis branco limpo). Ruins: moletom com calça social, camisa social com bermuda de praia, tênis de corrida com alfaiataria.
+- Uma estética por look: básico, streetwear, esportivo, clássico, social, praia. Não misture streetwear pesado com clássico.
+- Silhueta e volume: peça larga em cima pede baixo mais ajustado e vice-versa; oversized com oversized só em streetwear.
+- Tecidos e peso no mesmo clima: linho com algodão leve; tricô com jeans ou sarja; nada de lã com linho.
+
+Os looks precisam ser diferentes entre si: não repita a mesma parte de cima nem a mesma de baixo, se o armário tiver opções.`;
+const LOOKSCHEMA={type:"OBJECT",properties:{l:{type:"ARRAY",items:{type:"OBJECT",properties:{t:{type:"STRING"},i:{type:"ARRAY",items:{type:"INTEGER"}},p:{type:"STRING"},c:{type:"STRING"},x:{type:"STRING"},s:{type:"INTEGER"}},required:["t","i","p","c","s"]}}},required:["l"]};
 let lastAI=[];
 /* garante a estrutura: 1 peça por grupo, base completa, calçado, sem casaco no calor */
 function fixLook(parts,t,cond,occ){
@@ -704,20 +728,24 @@ function fixLook(parts,t,cond,occ){
 }
 async function aiLooks(occ,t,cond,extra=""){
   const items=state.items.filter(i=>ready(i)&&i.cat!=="acc");
-  const list=items.map((i,k)=>[k+1,i.name,typeName(typeOf(i)),i.color,["","calor","meia-estação","frio"][i.warm]||"",(i.occ||[]).join("/"),i.fabric||""]);
+  const list=items.map((i,k)=>[k+1,i.name,typeName(typeOf(i)),i.color,["","calor","meia-estação","frio"][i.warm]||"",(i.occ||[]).join("/"),i.fabric||"",i.tone||"",i.style||""]);
   const prompt=`Você é um estilista experiente montando looks com as roupas de uma pessoa.
-Armário [n, nome, tipo, cor, clima, ocasiões, tecido]: ${JSON.stringify(list)}
+Armário [n, nome, tipo, cor, clima, ocasiões, tecido, tom exato, estilo]: ${JSON.stringify(list)}
 Hoje: ${t}°C, ${cond}. Ocasião: ${occName(occ)}.${extra?` Pedido da pessoa: ${extra}`:""}
 ${STYLE}
 ${lastAI.length?`Já mostrei estes (monte outros): ${JSON.stringify(lastAI)}`:""}
-Monte até 4 looks bonitos usando só os números do armário. Responda JSON: {"l":[{"t":"nome curto do look","i":[números],"p":"por que funciona, 1 frase curta"}]}`;
+Pense como estilista: pra cada look, confira as cores (60-30-10, temperatura, contraste) e o estilo (formalidade, estética, silhueta) antes de escolher. Descarte combinações que brigam.
+Monte até 4 looks, do melhor pro menos bom, usando só os números do armário. Responda JSON:
+{"l":[{"t":"nome curto do look","i":[números],"s":nota de 1 a 10,"c":"a lógica das cores em 1 frase simples (ex.: marinho e branco dão contraste limpo; o bege esquenta e o tênis branco conecta)","p":"por que o estilo funciona pra ocasião e o clima, 1 frase","x":"se der, 1 troca que deixaria melhor, com peça do armário; senão vazio"}]}`;
   const r=await gem([{text:prompt}],LOOKSCHEMA);
   const res=[];const seen=new Set();
   for(const l of Array.isArray(r.l)?r.l:[]){
     const parts=fixLook((Array.isArray(l.i)?l.i:[]).map(n=>items[+n-1]).filter(Boolean),t,cond,occ);
     if(!parts)continue;const k=parts.map(p=>p.id).sort().join();if(seen.has(k))continue;seen.add(k);
-    res.push({parts,t:String(l.t||"Look").slice(0,40),p:String(l.p||"").slice(0,160),n:(Array.isArray(l.i)?l.i:[]).map(Number)});
+    const sc=Math.max(1,Math.min(10,Math.round(+l.s||0)))||0;
+    res.push({parts,sc,t:String(l.t||"Look").slice(0,40),p:[l.c,l.p].filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim().slice(0,200)).join(" "),x:typeof l.x==="string"?l.x.trim().slice(0,160):"",n:(Array.isArray(l.i)?l.i:[]).map(Number)});
   }
+  res.sort((a,b)=>(b.sc||0)-(a.sc||0));
   lastAI=[...res.map(o=>o.n),...lastAI].slice(0,8);
   return res;
 }
@@ -746,9 +774,9 @@ function tip(parts,t,cond){
   return m.join(". ")+".";
 }
 const shown={};
-function lookCard(key,parts,title,extra,btn){
+function lookCard(key,parts,title,extra,btn,sc,swap){
   shown[key]=parts;
-  return `<article class="look"><div class="hd"><h3>${esc(title)}</h3>${btn}</div><div class="pcs">${sortP(parts).map(p=>`<figure><div class="ph"><img class="${picCls(p)}" alt="${esc(p.name)}" src="${esc(pic(p))}" data-fb="${fb(p)}" referrerpolicy="no-referrer" loading="lazy"></div><figcaption>${esc(p.name)}</figcaption></figure>`).join("")}</div>${extra?`<p>${esc(extra)}</p>`:""}</article>`;
+  return `<article class="look"><div class="hd"><h3>${esc(title)}${sc?` <span class="sc">${sc}/10</span>`:""}</h3>${btn}</div><div class="pcs">${sortP(parts).map(p=>`<figure><div class="ph"><img class="${picCls(p)}" alt="${esc(p.name)}" src="${esc(pic(p))}" data-fb="${fb(p)}" referrerpolicy="no-referrer" loading="lazy"></div><figcaption>${esc(p.name)}</figcaption></figure>`).join("")}</div>${extra?`<p>${esc(extra)}</p>`:""}${swap?`<p class="swap">Dica: ${esc(swap)}</p>`:""}</article>`;
 }
 const saveBtn=k=>`<button class="alt" data-sv="${k}">Salvar</button>`;
 function wireSave(root){root.querySelectorAll("[data-sv]").forEach(b=>b.onclick=async()=>{const c=ctx();await putLook({id:uid(),ids:shown[b.dataset.sv].map(p=>p.id),occ:c.occ,t:c.t,at:Date.now()});b.textContent="Salvo";b.disabled=true;renderSaved();toast("Look salvo")})}
@@ -756,7 +784,7 @@ function needMore(){$("looks").innerHTML=`<div class="empty" style="grid-column:
 let lastCtx="";
 function showLooks(list,msg){
   $("genMsg").textContent=msg;
-  $("looks").innerHTML=list.map((o,i)=>lookCard("g"+i,o.parts,o.t||`Look ${i+1}`,o.p||"",saveBtn("g"+i))).join("");
+  $("looks").innerHTML=list.map((o,i)=>lookCard("g"+i,o.parts,o.t||`Look ${i+1}`,o.p||"",saveBtn("g"+i),o.sc,o.x)).join("");
   wireSave($("looks"));
 }
 $("gen").onclick=async()=>{
@@ -835,7 +863,7 @@ load().then(()=>{keyUI();
 </script>
 <script>
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-16d";
+const VER="2026-12-16e";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
