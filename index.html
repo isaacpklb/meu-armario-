@@ -59,7 +59,7 @@ label.chip:focus-within{outline:2.5px solid var(--green);outline-offset:2px}
 .lbl{display:block;font-size:13px;font-weight:800;color:var(--soft);margin:16px 0 7px}
 /* adicionar */
 .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:42vh;border-radius:30px;background:var(--card);box-shadow:var(--sh);text-align:center;padding:28px;outline:2px dashed transparent;outline-offset:-10px}
-.drop svg{width:62px;height:62px;padding:15px;border-radius:50%;background:var(--greenSoft);stroke:var(--green);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.drop svg{width:84px;height:84px;padding:20px!important;padding:15px;border-radius:50%;background:var(--greenSoft);stroke:var(--green);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .drop b{font-size:21px;font-weight:800}
 .drop.over{outline-color:var(--green)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
@@ -143,14 +143,11 @@ button,label,.card{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 </nav>
 
 <main>
-<section id="t-add" hidden>
-  <h2>Adicionar roupas</h2>
-  <p class="lead" id="addLead">Não precisa tirar foto na hora: dá pra usar fotos que já estão na sua galeria, várias de uma vez. A IA reconhece a peça e a marca e busca na internet a foto da loja pra colocar no seu armário.</p>
+<section id="t-add" hidden style="padding-top:18px">
+  <p hidden id="addLead">Não precisa tirar foto na hora: dá pra usar fotos que já estão na sua galeria, várias de uma vez. A IA reconhece a peça e a marca e busca na internet a foto da loja pra colocar no seu armário.</p>
   <div class="note" id="keyNote" hidden>Pra IA reconhecer a peça e buscar a foto na internet, coloque suas chaves grátis nas configurações.<br><button type="button" data-cfg>Abrir configurações</button></div>
   <div class="drop" id="drop">
     <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
-    <b>Adicione suas roupas</b>
-    <span style="color:var(--soft)">Uma peça por foto. Prints e fotos de loja também servem.</span>
     <div class="row" style="justify-content:center;margin-top:6px">
       <label class="btn" for="files" style="display:inline-flex;align-items:center">Escolher da galeria</label>
       <label class="btn" for="cam" style="display:inline-flex;align-items:center;background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)">Tirar foto agora</label>
@@ -259,7 +256,7 @@ button,label,.card{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 <script>
 {
 const CATS=[["top","Parte de cima"],["bottom","Parte de baixo"],["dress","Vestido"],["outer","Casaco"],["shoes","Calçado"],["acc","Acessório"]];
-const TYPES=[["camiseta","Camisetas e blusas","top"],["camisa","Camisas","top"],["moletom","Moletons e suéteres","top"],["casaco","Casacos e jaquetas","outer"],["calca","Calças","bottom"],["short","Shorts e bermudas","bottom"],["saia","Saias","bottom"],["vestido","Vestidos e macacões","dress"],["calcado","Calçados","shoes"],["bolsa","Bolsas e mochilas","acc"],["acessorio","Acessórios","acc"]];
+const TYPES=[["cabeca","Bonés, chapéus e óculos","acc"],["casaco","Casacos e jaquetas","outer"],["moletom","Moletons e suéteres","top"],["camisa","Camisas","top"],["camiseta","Camisetas e blusas","top"],["vestido","Vestidos e macacões","dress"],["calca","Calças","bottom"],["short","Shorts e bermudas","bottom"],["saia","Saias","bottom"],["calcado","Calçados","shoes"],["bolsa","Bolsas e mochilas","acc"],["acessorio","Relógios e acessórios","acc"]];
 const DEF={top:"camiseta",bottom:"calca",dress:"vestido",outer:"casaco",shoes:"calcado",acc:"acessorio"};
 const COLORS=[["preto","#1b1b1b",1],["branco","#ffffff",1],["cinza","#9aa0a8",1],["bege","#d9c3a0",1],["marrom","#7a4d2b",1],["marinho","#1e2f5c",1],["jeans","#4f74a8",1],["azul","#3d8be0",0],["verde","#3f9b5a",0],["vermelho","#d33a3a",0],["rosa","#f29bbd",0],["amarelo","#f2c94c",0],["laranja","#f08a3c",0],["roxo","#8a5cc7",0],["estampado","conic-gradient(#d33a3a,#f2c94c,#3f9b5a,#3d8be0,#d33a3a)",0]];
 const WARM=[[1,"Calor"],[2,"Meia-estação"],[3,"Frio"]];
@@ -423,7 +420,7 @@ ${RULES}`;
 async function imgBlob(src){return src.startsWith("data:")?blobOf(src):await (await fetch(src)).blob()}
 const SCHEMA={type:"OBJECT",properties:{n:{type:"STRING"},m:{type:"STRING"},t:{type:"STRING",enum:TYPES.map(t=>t[0])},c:{type:"STRING",enum:COLORS.map(c=>c[0])},w:{type:"INTEGER"},o:{type:"ARRAY",items:{type:"STRING",enum:OCC.map(o=>o[0])}},q:{type:"STRING"},d:{type:"STRING"},f:{type:"STRING"},s:{type:"STRING"}},required:["n","m","t","c","w","o","q"]};
 const norm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-const SYN=[[/relogio|oculos|bone|chapeu|cinto|colar|pulseira|brinco|anel|lenco|gorro|meia/,"acessorio"],[/bolsa|mochila|carteira|pochete/,"bolsa"],[/tenis|sapato|bota|sandalia|chinelo|salto|mocassim|calcado/,"calcado"],[/jaqueta|casaco|blazer|sobretudo|corta|parka|colete/,"casaco"],[/moletom|sueter|cardigan|tricot|malha/,"moletom"],[/camisa|polo/,"camisa"],[/camiseta|blusa|regata|top|cropped|body/,"camiseta"],[/bermuda|short/,"short"],[/saia/,"saia"],[/vestido|macacao/,"vestido"],[/calca|jeans|legging/,"calca"]];
+const SYN=[[/\bbone|chapeu|oculos|viseira|bucket|gorro|touca|bandana|cabeca/,"cabeca"],[/relogio|cinto|colar|pulseira|brinco|anel|lenco|gorro|meia/,"acessorio"],[/bolsa|mochila|carteira|pochete/,"bolsa"],[/tenis|sapato|bota|sandalia|chinelo|salto|mocassim|calcado/,"calcado"],[/jaqueta|casaco|blazer|sobretudo|corta|parka|colete/,"casaco"],[/moletom|sueter|cardigan|tricot|malha/,"moletom"],[/camisa|polo/,"camisa"],[/camiseta|blusa|regata|top|cropped|body/,"camiseta"],[/bermuda|short/,"short"],[/saia/,"saia"],[/vestido|macacao/,"vestido"],[/calca|jeans|legging/,"calca"]];
 function pickType(r){const v=norm(r.t);let ty=TYPES.find(t=>t[0]===v);if(ty)return ty;const hay=v+" "+norm(r.n);for(const [re,k] of SYN)if(re.test(hay))return TYPES.find(t=>t[0]===k);return null}
 async function autoTag(src,hint=""){
   const parts=[{text:PROMPT+(hint?`\nA pessoa disse o que é a peça: "${hint}". Use isso como verdade pra marca, modelo e tipo, e complete o resto${src?" olhando a foto":""}.`:"")}];
@@ -831,14 +828,14 @@ $("imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)re
 
 load().then(()=>{keyUI();
   /* peças antigas ganham categoria detalhada */
-  state.items.forEach(i=>{if(!i.type&&i.cat)i.type=DEF[i.cat]});
+  state.items.forEach(i=>{if(!i.type&&i.cat)i.type=DEF[i.cat];if(i.type==="acessorio"&&/\bbone|chapeu|oculos|viseira|bucket|gorro|touca/.test(norm(i.name)))i.type="cabeca"});
   show(state.items.length?"looks":"add");
 });
 }
 </script>
 <script>
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-16c";
+const VER="2026-12-16d";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
