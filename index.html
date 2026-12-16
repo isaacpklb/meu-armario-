@@ -294,6 +294,7 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
   <span class="lbl" style="margin-top:26px">Backup do armário</span>
   <p style="font-size:13px;color:var(--soft)">Pra passar o armário pra outro aparelho: exporte aqui e importe lá.</p>
   <div class="row" style="margin-top:8px"><button class="alt" id="exp">Exportar arquivo</button><label class="btn" for="imp" style="display:inline-flex;align-items:center;background:var(--sf);color:var(--ink)">Importar arquivo</label><input type="file" id="imp" accept="application/json,.json" hidden></div>
+  <div class="row" style="margin-top:14px"><button class="alt" id="updBtn" type="button">Atualizar o app</button><span id="verLbl" style="color:var(--soft);font-size:14px"></span></div>
 </div></div>
 <div class="sheet" id="dlg" hidden><div style="max-width:380px"><p id="dlgTxt" style="margin-bottom:16px"></p><div class="row"><button id="dlgOk">Sim</button><button class="alt" id="dlgNo">Cancelar</button></div></div></div>
 <div class="toast" id="toast" hidden></div>
@@ -953,11 +954,12 @@ function resetVP(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT
 document.addEventListener("focusout",()=>setTimeout(resetVP,80));
 window.visualViewport&&visualViewport.addEventListener("resize",()=>setTimeout(resetVP,80));
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-16j";
+const VER="2026-12-16k";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
 }
+document.getElementById("verLbl").textContent="Versão "+VER;document.getElementById("updBtn").onclick=()=>location.replace(location.pathname+"?v="+Date.now());
 checkUpdate();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate()});
 </script>
 </body>
