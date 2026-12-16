@@ -103,6 +103,14 @@ label.chip:focus-within{outline:2.5px solid var(--green);outline-offset:2px}
 .look .swap{color:var(--greenInk);background:var(--greenSoft);padding:8px 12px;border-radius:14px}
 .look .sc{font-size:13px;font-weight:800;background:#f3e3c7;color:#4a3720;padding:2px 9px;border-radius:999px;vertical-align:2px;margin-left:4px}
 .ask{display:flex;gap:8px;margin-top:12px}
+.talk{display:flex;align-items:center;gap:16px;background:var(--card);border-radius:28px;padding:16px 18px;box-shadow:var(--sh);margin-bottom:14px}
+.talk>div{display:flex;flex-direction:column;gap:2px;font-size:15px;color:var(--soft)}
+.talk b{font-size:18px;color:var(--ink)}
+#micBtn{flex:none;width:72px;height:72px;min-height:72px;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--green);box-shadow:0 6px 18px rgba(47,138,100,.35)}
+#micBtn svg{width:32px;height:32px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+#micBtn.rec{background:var(--warn);animation:pulse 1.2s infinite}
+#micBtn:disabled{opacity:.6}
+@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(192,57,43,.15)}}
 .ask input{flex:1;border-radius:999px}
 .empty{background:var(--card);border-radius:28px;padding:34px 22px;text-align:center;color:var(--soft);box-shadow:var(--sh)}
 .empty b{display:block;color:var(--ink);font-size:19px;font-weight:800;margin-bottom:4px}
@@ -177,6 +185,10 @@ button,label,.card{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 </section>
 
 <section id="t-looks">
+  <div class="talk" id="talk" hidden>
+    <button type="button" id="micBtn" aria-label="Falar com o estilista"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <div><b id="micTitle">Fale com o estilista</b><span id="micMsg">Toque e diga pra onde vai e como está o tempo. Ex.: “vou num churrasco hoje, tá uns 30 graus”.</span></div>
+  </div>
   <div class="ctl">
     <div>
       <span class="lbl">Ocasião</span>
@@ -381,7 +393,7 @@ $("shColor").innerHTML=COLORS.map(c=>`<option value="${c[0]}">${esc(c[0])}</opti
 /* ---------- chaves (ficam só neste navegador) ---------- */
 const LS=k=>{try{return localStorage.getItem(k)||""}catch(e){return ""}};
 const keys=()=>({g:LS("k_gemini").trim(),s:LS("k_serper").trim()});
-function keyUI(){const k=keys();$("keyNote").hidden=!!(k.g&&k.s);$("askForm").hidden=!k.g}
+function keyUI(){const k=keys();$("keyNote").hidden=!!(k.g&&k.s);$("askForm").hidden=!k.g;$("talk").hidden=!k.g||!window.MediaRecorder||!navigator.mediaDevices?.getUserMedia}
 document.addEventListener("click",e=>{if(e.target.closest("[data-cfg]"))openCfg()});
 
 /* ---------- Gemini: reconhece a peça ---------- */
@@ -815,6 +827,49 @@ $("askForm").onsubmit=async e=>{
   $("askBtn").disabled=false;
 };
 
+/* ---------- falar com o estilista ---------- */
+let rec=null,recTimer=null;
+const micMsg=t=>$("micMsg").textContent=t;
+$("micBtn").onclick=async()=>{
+  if(rec){rec.stop();return}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return micMsg("Não consegui usar o microfone. Libere o microfone pro site nos ajustes do iPhone.")}
+  const type=["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg"].find(t=>MediaRecorder.isTypeSupported?.(t))||"";
+  const chunks=[];rec=new MediaRecorder(stream,type?{mimeType:type}:{});
+  rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  rec.onstop=async()=>{
+    clearTimeout(recTimer);stream.getTracks().forEach(t=>t.stop());
+    const mime=(rec.mimeType||type||"audio/mp4").split(";")[0];rec=null;
+    $("micBtn").classList.remove("rec");$("micTitle").textContent="Fale com o estilista";
+    const blob=new Blob(chunks,{type:mime});if(blob.size<1500)return micMsg("Não ouvi nada. Toque e fale de novo.");
+    $("micBtn").disabled=true;micMsg("Entendendo o que você disse…");
+    try{await voiceLooks(blob,mime)}catch(e){micMsg(e?.code==="rate_limited"?"Muitos pedidos seguidos. Espere um pouco.":"Não consegui entender agora. Tente de novo.")}
+    $("micBtn").disabled=false;
+  };
+  rec.start();$("micBtn").classList.add("rec");$("micTitle").textContent="Ouvindo… toque pra parar";micMsg("Fale a ocasião, o clima e o que quiser.");
+  recTimer=setTimeout(()=>rec&&rec.stop(),30000);
+};
+const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(blob)});
+const VOICESCHEMA={type:"OBJECT",properties:{tx:{type:"STRING"},o:{type:"STRING",enum:OCC.map(o=>o[0])},t:{type:"INTEGER"},c:{type:"STRING",enum:COND.map(c=>c[0])},p:{type:"STRING"}},required:["tx","o","p"]};
+async function voiceLooks(blob,mime){
+  const data=await b64(blob);
+  const ask=`Áudio em português de uma pessoa pedindo ajuda pra escolher roupa. Transcreva e entenda.
+Responda JSON: {"tx":"o que a pessoa disse","o":"ocasião mais próxima (${OCC.map(o=>o[0]).join(", ")})","t":temperatura em °C se ela disse ou deu pra deduzir (ex.: calorão 32, frio 12), senão omita,"c":"sol, nublado, chuva ou vento, se ela disse","p":"o pedido resumido pro estilista, com o lugar, o clima e qualquer preferência (ex.: churrasco de dia, quer ir confortável)"}`;
+  let r=null,last=null;
+  for(const m of [mime,"audio/aac","audio/mp4","video/mp4"].filter((x,i,a)=>a.indexOf(x)===i)){
+    try{r=await gem([{text:ask},{inline_data:{mime_type:m,data}}],VOICESCHEMA);break}catch(e){last=e;if(e?.code!=="badkey")break}
+  }
+  if(!r)throw last;
+  if(OCC.some(o=>o[0]===r.o))setVal("occ",r.o);
+  if(Number.isFinite(+r.t)&&r.t!==undefined&&r.t!==null&&r.t!==""){temp.value=Math.max(0,Math.min(40,Math.round(+r.t)));temp.oninput&&temp.oninput()}
+  if(COND.some(c=>c[0]===r.c))setVal("cond",r.c);
+  const said=String(r.tx||"").slice(0,200);
+  micMsg(said?`Você disse: “${said}”`:"Entendi.");
+  const {occ,t,cond}=ctx();lastAI=[];
+  $("looks").innerHTML="";$("genMsg").textContent="O estilista está montando…";
+  const res=await aiLooks(occ,t,cond,String(r.p||said).slice(0,300));
+  showLooks(res,res.length?"Montado pelo estilista a partir do que você falou.":"Não achei combinação com essas peças.");
+}
+
 /* ---------- salvos ---------- */
 function renderSaved(){
   const map=Object.fromEntries(state.items.map(i=>[i.id,i]));
@@ -871,7 +926,7 @@ function resetVP(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT
 document.addEventListener("focusout",()=>setTimeout(resetVP,80));
 window.visualViewport&&visualViewport.addEventListener("resize",()=>setTimeout(resetVP,80));
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-16h";
+const VER="2026-12-16i";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
