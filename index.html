@@ -435,11 +435,15 @@ async function model(key){
   }catch(e){gModel="models/gemini-2.5-flash"}
   return gModel;
 }
-async function gem(parts,schema){
+let noThink=false;
+const thinkCfg=(m,level)=>noThink?{}:/2\.5/.test(m)?{thinkingConfig:{thinkingBudget:level==="low"?512:0}}:/gemini-[3-9]/.test(m)?{thinkingConfig:{thinkingLevel:level==="low"?"low":"minimal"}}:{};
+async function gem(parts,schema,level="off"){
   const k=keys().g;if(!k)throw {code:"nokey"};
   const m=await model(k);
-  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/${m}:generateContent?key=${encodeURIComponent(k)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json",temperature:.2,...(schema?{responseSchema:schema}:{})}})});
-  const d=await r.json().catch(()=>({}));
+  const call=()=>fetch(`https://generativelanguage.googleapis.com/v1beta/${m}:generateContent?key=${encodeURIComponent(k)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json",temperature:.2,...thinkCfg(m,level),...(schema?{responseSchema:schema}:{})}})});
+  let r=await call();
+  let d=await r.json().catch(()=>({}));
+  if(!r.ok&&r.status===400&&!noThink&&/think/i.test(d.error?.message||"")){noThink=true;r=await call();d=await r.json().catch(()=>({}))}
   if(!r.ok)throw {code:r.status===429?"rate_limited":r.status===400||r.status===403?"badkey":"api",message:d.error?.message};
   const t=(d.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("");
   let j;try{j=JSON.parse(t.replace(/^\s*```(json)?/,"").replace(/```\s*$/,""))}catch(e){const m2=t.match(/\{[\s\S]*\}/);if(!m2)throw {code:"format",message:"resposta sem JSON"};j=JSON.parse(m2[0])}
@@ -472,7 +476,7 @@ async function autoTag(src,hint=""){
   const parts=[{text:PROMPT+(hint?`\nA pessoa disse o que é a peça: "${hint}". Use isso como verdade pra marca, modelo e tipo, e complete o resto${src?" olhando a foto":""}.`:"")}];
   if(src&&/^data:image\/(jpeg|png|webp)/.test(src)){const [h,b64]=src.split(",");parts.push({inline_data:{mime_type:h.match(/:(.*?);/)[1],data:b64}})}
   else if(!hint)throw {code:"format",message:"sem foto nem descrição"};
-  const r=await gem(parts,SCHEMA);
+  const r=await gem(parts,SCHEMA,"low");
   const ty=pickType(r);if(!ty)throw {code:"format",message:"não reconheci o tipo da peça ("+String(r.t||"vazio").slice(0,30)+")"};
   r.c=norm(r.c);
   return {type:ty[0],cat:ty[2],color:COLORS.some(c=>c[0]===r.c)?r.c:"cinza",warm:[1,2,3].includes(+r.w)?+r.w:2,occ:Array.isArray(r.o)?r.o.filter(o=>OCC.some(x=>x[0]===o)):[],name:typeof r.n==="string"&&r.n?r.n.slice(0,60):typeName(ty[0]),brand:typeof r.m==="string"?r.m.slice(0,30):"",model:typeof r.d==="string"?r.d.slice(0,40):"",tone:typeof r.h==="string"?r.h.slice(0,30):"",fabric:typeof r.f==="string"?r.f.slice(0,30):"",style:typeof r.s==="string"?r.s.slice(0,20):"",q:typeof r.q==="string"?r.q.slice(0,120):""};
@@ -499,16 +503,19 @@ function preRank(opts,it){
     return {...o,sc}}).sort((a,b)=>b.sc-a.sc);
 }
 /* 2º filtro: a IA olha as fotos e escolhe as que são a MESMA peça, sozinha, sem pessoa */
-const RANKSCHEMA={type:"OBJECT",properties:{r:{type:"ARRAY",items:{type:"OBJECT",properties:{i:{type:"INTEGER"},m:{type:"INTEGER"},p:{type:"BOOLEAN"},f:{type:"BOOLEAN"}},required:["i","m","p"]}}},required:["r"]};
+const RANKSCHEMA={type:"OBJECT",properties:{r:{type:"ARRAY",items:{type:"OBJECT",properties:{i:{type:"INTEGER"},m:{type:"INTEGER"},p:{type:"BOOLEAN"},f:{type:"BOOLEAN"}},required:["i","m","p"]}},n:{type:"STRING"},b:{type:"STRING"},fa:{type:"STRING"},s:{type:"STRING"},w:{type:"INTEGER"},o:{type:"ARRAY",items:{type:"STRING",enum:OCC.map(o=>o[0])}}},required:["r"]};
 async function imgPart(url){const r=await fetch(url,{mode:"cors"});if(!r.ok)throw 0;const b=await r.blob();if(!/^image\//.test(b.type)||b.size>900000)throw 0;return {inline_data:{mime_type:b.type,data:await b64(b)}}}
 async function aiRank(opts,it){
   if(!keys().g)return opts;
-  const cand=opts.slice(0,10);
+  const cand=opts.slice(0,8);
   const parts=await Promise.all(cand.map(o=>imgPart(o.t||o.u).catch(()=>({file_data:{mime_type:"image/jpeg",file_uri:o.t||o.u}}))));
   const ref=!it.textOnly&&/^data:image\/(jpeg|png|webp)/.test(it.orig||"")?it.orig:"";
   const msg=[{text:`Estou procurando a foto de loja desta peça: ${it.name}${it.brand?` (marca ${it.brand})`:""}, ${typeName(typeOf(it))}, cor ${it.tone||it.color}.${ref?" A primeira imagem é a foto da pessoa; as outras são candidatas numeradas a partir de 1.":" As imagens a seguir são candidatas numeradas a partir de 1."}
 Pra cada candidata diga: m = quanto é a mesma peça (3 mesmo produto, mesma marca/modelo/cor; 2 muito parecida; 1 só o mesmo tipo; 0 outra coisa), p = true se mostra SÓ a peça, sem pessoa vestindo, sem manequim de corpo inteiro, f = true se o fundo é limpo (branco ou liso).
-Responda JSON: {"r":[{"i":1,"m":3,"p":true,"f":true}]}`}];
+Títulos das candidatas, na ordem: ${JSON.stringify(cand.map(o=>o.n))}.
+Depois, usando as fotos e os títulos, confira a peça: n = nome simples com marca e modelo; b = marca (mantenha "${it.brand||""}" se ${it.hint?"a pessoa escreveu":"não tiver certeza"}${it.hint?`: "${it.hint}"`:""}); fa = tecido; s = estilo; w = clima (1 calor, 2 meia-estação, 3 frio); o = ocasiões.
+${RULES}
+Responda JSON: {"r":[{"i":1,"m":3,"p":true,"f":true}],"n":"","b":"","fa":"","s":"","w":1,"o":[]}`}];
   if(ref){const [h,d]=ref.split(",");msg.push({inline_data:{mime_type:h.match(/:(.*?);/)[1],data:d}})}
   cand.forEach((o,k)=>{msg.push({text:`Candidata ${k+1}:`});msg.push(parts[k])});
   try{
@@ -516,7 +523,10 @@ Responda JSON: {"r":[{"i":1,"m":3,"p":true,"f":true}]}`}];
     (Array.isArray(r.r)?r.r:[]).forEach(x=>{const k=+x.i-1;if(cand[k])sc[k]=(+x.m||0)*3+(x.p?3:-5)+(x.f?1:0)});
     if(!Object.keys(sc).length)return opts;
     const ranked=cand.map((o,k)=>({...o,ai:sc[k]??-9})).sort((a,b)=>b.ai-a.ai);
-    return [...ranked.filter(o=>o.ai>=0),...ranked.filter(o=>o.ai<0),...opts.slice(10)];
+    const res=[...ranked.filter(o=>o.ai>=0),...ranked.filter(o=>o.ai<0),...opts.slice(8)];
+    const str=(x,n)=>typeof x==="string"?x.trim().slice(0,n):"";const occ=Array.isArray(r.o)?r.o.filter(o=>OCC.some(x=>x[0]===o)):[];
+    res.meta={name:str(r.n,60),brand:str(r.b,30),fabric:str(r.fa,30),style:str(r.s,20),warm:[1,2,3].includes(+r.w)?+r.w:0,occ};
+    return res;
   }catch(e){return opts}
 }
 /* imagens da internet: se uma não carregar, tenta a miniatura e depois a sua foto */
@@ -528,8 +538,10 @@ async function withWeb(it,q){
   if(!keys().s||!q)return it;
   try{let opts=await findImages(q);
     if(!opts.length)return {...it,err:"Nenhuma foto achada pra: "+q};
-    opts=preRank(opts,it);opts=(await aiRank(opts,it)).slice(0,8).map(({sc,ai,w,h,d,...o})=>o);
-    return {...it,web:1,useOrig:false,img:opts[0].u,thumb:opts[0].t,opts,q,pick:opts.length>1?1:0};
+    opts=preRank(opts,it);const rk=await aiRank(opts,it);const meta=rk.meta;opts=rk.slice(0,8).map(({sc,ai,w,h,d,...o})=>o);
+    let out={...it,web:1,useOrig:false,img:opts[0].u,thumb:opts[0].t,opts,q,pick:opts.length>1?1:0};
+    if(meta){out={...out,name:meta.name||out.name,brand:it.hint?out.brand:(meta.brand||out.brand),fabric:meta.fabric||out.fabric||"",style:meta.style||out.style||"",warm:meta.warm||out.warm,occ:meta.occ.length?meta.occ:out.occ,checked:1}}
+    return out;
   }catch(e){return {...it,err:e?.code==="badkey"?"Chave do Serper não funcionou":"Busca da foto falhou"}}
 }
 /* confere clima, ocasiões e tecido usando os títulos das lojas */
@@ -548,8 +560,10 @@ Responda JSON: {"n":"nome simples com marca e modelo","m":"marca ou vazio","f":"
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 /* fila: uma foto por vez, pra não estourar limite */
-const local={},hi={};let queue=Promise.resolve();
-function classify(id,hint=""){queue=queue.then(async()=>{
+const local={},hi={};let running=0;const waiting=[];
+function classify(id,hint=""){waiting.push([id,hint]);pump()}
+function pump(){while(running<2&&waiting.length){const [id,h]=waiting.shift();running++;work(id,h).catch(()=>{}).finally(()=>{running--;pump()})}}
+async function work(id,hint=""){{
   const it=state.items.find(i=>i.id===id);if(!it)return;
   if(it.status!=="pending")await putItem({...it,status:"pending"}),refresh();
   hint=hint||it.hint||"";
@@ -563,14 +577,16 @@ function classify(id,hint=""){queue=queue.then(async()=>{
     else if(err?.code==="rate_limited")toast("Limite grátis do Gemini atingido. Espere um minuto");
     return}
   const {q,...tags}=t;
-  let next={...cur,...tags,orig:cur.orig||cur.img,q,hint,status:"",err:"",useOrig:false};
+  let next={...cur,...tags,orig:cur.orig||cur.img,q,hint,status:"pending",err:"",useOrig:false,checked:0};
+  await putItem(next);refresh();
   let query=q||[tags.brand,tags.model,tags.name].filter(Boolean).join(" ");
   if(hint&&!norm(query).includes(norm(hint)))query=`${hint} ${typeName(tags.type).split(" ")[0].replace(/s$/,"")} ${tags.tone||tags.color}`;
   next=await withWeb(next,query);
-  if(next.opts?.length)next=await refine(next,hint);
+  if(next.opts?.length&&!next.checked)next=await refine(next,hint);
+  next.status="";
   await putItem(next);
   delete local[id];delete hi[id];refresh();
-})}
+}}
 
 /* ---------- abas ---------- */
 const tabs=[...document.querySelectorAll("nav button")];
@@ -587,7 +603,7 @@ function refresh(){
 /* ---------- adicionar ---------- */
 let recent=[];
 function card(i){
-  const tag=i.status==="pending"?`<span class="tag"><span class="spin"></span>Analisando</span>`:i.status==="fail"||!ready(i)?`<span class="tag bad">Classificar</span>`:i.pick?`<span class="tag">Escolha a foto</span>`:"";
+  const tag=i.status==="pending"?`<span class="tag"><span class="spin"></span>${ready(i)?"Buscando foto":"Analisando"}</span>`:i.status==="fail"||!ready(i)?`<span class="tag bad">Classificar</span>`:i.pick?`<span class="tag">Escolha a foto</span>`:"";
   const sub=ready(i)?`<span><span class="dot" style="background:${colorOf(i.color)[1]}"></span>${esc(i.color)}${i.fabric?" · "+esc(i.fabric):""} · ${esc(WARM.find(w=>w[0]===i.warm)?.[1]||"")}</span>`:`<span>${i.status==="pending"?"A IA está olhando a foto…":esc(i.err||"Toque pra classificar")}</span>`;
   return `<button class="card" data-i="${esc(i.id)}"><div class="ph"><img class="${picCls(i)}" alt="${esc(i.name)}" src="${esc(pic(i))}" data-fb="${fb(i)}" referrerpolicy="no-referrer" loading="lazy">${tag}</div><div class="tx"><b>${esc(ready(i)?i.name:"Peça nova")}</b>${sub}</div></button>`;
 }
@@ -681,7 +697,7 @@ $("shSave").onclick=async()=>{
   const changed=n.brand!==(it.brand||"")||n.name!==it.name;
   if((changed||!n.web)&&keys().s){toast("Peça atualizada. Buscando a foto certa…");
     const q=[n.brand&&!norm(n.name).includes(norm(n.brand))?n.brand:"",n.name,n.tone||n.color].filter(Boolean).join(" ");
-    n=await withWeb({...n,orig:n.orig||n.img,model:changed?"":n.model},q);if(n.opts?.length&&changed)n=await refine(n,[n.brand,n.name].join(" "));
+    n=await withWeb({...n,orig:n.orig||n.img,model:changed?"":n.model,hint:changed?[n.brand,n.name].join(" "):n.hint},q);if(n.opts?.length&&changed&&!n.checked)n=await refine(n,[n.brand,n.name].join(" "));
     await putItem(n);refresh()}else toast("Peça atualizada");
 };
 $("shOrig").onclick=async()=>{const it=state.items.find(i=>i.id===sh);if(!it)return;const n=await putItem({...it,useOrig:!it.useOrig});openSheet(n.id);refresh()};
@@ -993,7 +1009,7 @@ function resetVP(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT
 document.addEventListener("focusout",()=>setTimeout(resetVP,80));
 window.visualViewport&&visualViewport.addEventListener("resize",()=>setTimeout(resetVP,80));
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-16m";
+const VER="2026-12-16n";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
