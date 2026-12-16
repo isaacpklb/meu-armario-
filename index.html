@@ -294,7 +294,7 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
   <span class="lbl" style="margin-top:26px">Backup do armário</span>
   <p style="font-size:13px;color:var(--soft)">Pra passar o armário pra outro aparelho: exporte aqui e importe lá.</p>
   <div class="row" style="margin-top:8px"><button class="alt" id="exp">Exportar arquivo</button><label class="btn" for="imp" style="display:inline-flex;align-items:center;background:var(--sf);color:var(--ink)">Importar arquivo</label><input type="file" id="imp" accept="application/json,.json" hidden></div>
-  <div class="row" style="margin-top:14px"><button class="alt" id="updBtn" type="button">Atualizar o app</button><span id="verLbl" style="color:var(--soft);font-size:14px"></span></div>
+  <div class="row" style="margin-top:14px"><button class="alt" id="nameBtn" type="button">Melhorar nomes das peças</button><button class="alt" id="updBtn" type="button">Atualizar o app</button><span id="verLbl" style="color:var(--soft);font-size:14px"></span></div>
 </div></div>
 <div class="sheet" id="dlg" hidden><div style="max-width:380px"><p id="dlgTxt" style="margin-bottom:16px"></p><div class="row"><button id="dlgOk">Sim</button><button class="alt" id="dlgNo">Cancelar</button></div></div></div>
 <div class="toast" id="toast" hidden></div>
@@ -461,12 +461,17 @@ Ocasiões (o), escolha só onde a peça cabe de verdade:
 - peça de festa, brilho, vestido de festa: festa, encontro.
 - chinelo, sunga, biquíni, saída de praia, bermuda de tactel: praia, casual.
 - acessórios neutros (relógio, óculos, cinto, bolsa): casual, trabalho, encontro e outras que combinem.`;
+const NAMING=`Nome da peça: curto (2 a 6 palavras, até ~38 letras) e específico, pra bater o olho e saber qual é. Formato: tipo + marca + o que diferencia (modelo, tecido, gola, caimento ou estampa) + cor. Sempre com a marca quando souber.
+Bons: "Camiseta Hering básica branca", "Camiseta Reserva linho off-white", "Polo Lacoste piquet marinho", "Tênis Nike Air Force 1 branco", "Moletom Nike Club cinza-mescla", "Calça Levi's 501 jeans escuro".
+Sem marca: use o detalhe que diferencia, ex.: "Camiseta oversized preta estampada", "Camisa linho manga longa bege".
+Ruins: "Camiseta branca" (genérico), "Camiseta masculina básica de algodão gola redonda manga curta branca" (longo).`;
 const PROMPT=`Você é especialista em moda e produtos. Identifique a peça de roupa, calçado ou acessório (foto no corpo, no cabide, no chão, print de loja, ou só uma descrição escrita).
 Descubra marca e modelo sempre que puder: leia logo, etiqueta, estampa, bordado, palmilha, sola, zíper e botões, e reconheça formatos típicos (swoosh = Nike; três listras ou trevo = Adidas; jacaré = Lacoste; cavalinho = Ralph Lauren; bandeira = Tommy Hilfiger; formato de Air Force 1, Air Max, Dunk, Stan Smith, Samba, Superstar, Old Skool, Converse All Star, New Balance 550/574/9060, Birkenstock, Havaianas; marcas brasileiras como Reserva, Osklen, Hering, Aramis, Insider, Farm, Richards; varejo como Zara, Renner, C&A, Uniqlo).
 Se tiver um bom palpite, use. Se não der mesmo, deixe a marca vazia e descreva a peça.
 Responda só JSON:
-{"n":"nome simples em pt-BR com marca e modelo, ex.: Tênis Nike Air Force 1 branco, Polo Lacoste azul-marinho, Camiseta lisa branca","m":"marca ou vazio","d":"modelo ou vazio","t":"${TYPES.map(t=>t[0]).join("|")}","c":"${COLORS.map(c=>c[0]).join("|")}","h":"tom exato da cor, ex.: off-white, azul-claro, verde-oliva, cinza-mescla, caramelo, vinho","f":"tecido provável, 1 a 3 palavras","s":"estilo: básico, streetwear, esportivo, social, clássico, praia ou festa","w":1|2|3,"o":["${OCC.map(o=>o[0]).join('","')}"],"q":"busca pra achar a foto oficial do produto numa loja: marca + modelo + tipo + cor"}
-${RULES}`;
+{"n":"nome da peça seguindo a regra de nome abaixo","m":"marca ou vazio","d":"modelo ou vazio","t":"${TYPES.map(t=>t[0]).join("|")}","c":"${COLORS.map(c=>c[0]).join("|")}","h":"tom exato da cor, ex.: off-white, azul-claro, verde-oliva, cinza-mescla, caramelo, vinho","f":"tecido provável, 1 a 3 palavras","s":"estilo: básico, streetwear, esportivo, social, clássico, praia ou festa","w":1|2|3,"o":["${OCC.map(o=>o[0]).join('","')}"],"q":"busca pra achar a foto oficial do produto numa loja: marca + modelo + tipo + cor"}
+${RULES}
+${NAMING}`;
 async function imgBlob(src){return src.startsWith("data:")?blobOf(src):await (await fetch(src)).blob()}
 const SCHEMA={type:"OBJECT",properties:{n:{type:"STRING"},m:{type:"STRING"},t:{type:"STRING",enum:TYPES.map(t=>t[0])},c:{type:"STRING",enum:COLORS.map(c=>c[0])},w:{type:"INTEGER"},o:{type:"ARRAY",items:{type:"STRING",enum:OCC.map(o=>o[0])}},q:{type:"STRING"},d:{type:"STRING"},f:{type:"STRING"},s:{type:"STRING"},h:{type:"STRING"}},required:["n","m","t","c","w","o","q"]};
 const norm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
@@ -513,8 +518,9 @@ async function aiRank(opts,it){
   const msg=[{text:`Estou procurando a foto de loja desta peça: ${it.name}${it.brand?` (marca ${it.brand})`:""}, ${typeName(typeOf(it))}, cor ${it.tone||it.color}.${ref?" A primeira imagem é a foto da pessoa; as outras são candidatas numeradas a partir de 1.":" As imagens a seguir são candidatas numeradas a partir de 1."}
 Pra cada candidata diga: m = quanto é a mesma peça (3 mesmo produto, mesma marca/modelo/cor; 2 muito parecida; 1 só o mesmo tipo; 0 outra coisa), p = true se mostra SÓ a peça, sem pessoa vestindo, sem manequim de corpo inteiro, f = true se o fundo é limpo (branco ou liso).
 Títulos das candidatas, na ordem: ${JSON.stringify(cand.map(o=>o.n))}.
-Depois, usando as fotos e os títulos, confira a peça: n = nome simples com marca e modelo; b = marca (mantenha "${it.brand||""}" se ${it.hint?"a pessoa escreveu":"não tiver certeza"}${it.hint?`: "${it.hint}"`:""}); fa = tecido; s = estilo; w = clima (1 calor, 2 meia-estação, 3 frio); o = ocasiões.
+Depois, usando as fotos e os títulos, confira a peça: n = nome da peça (regra abaixo); b = marca (mantenha "${it.brand||""}" se ${it.hint?"a pessoa escreveu":"não tiver certeza"}${it.hint?`: "${it.hint}"`:""}); fa = tecido; s = estilo; w = clima (1 calor, 2 meia-estação, 3 frio); o = ocasiões.
 ${RULES}
+${NAMING}
 Responda JSON: {"r":[{"i":1,"m":3,"p":true,"f":true}],"n":"","b":"","fa":"","s":"","w":1,"o":[]}`}];
   if(ref){const [h,d]=ref.split(",");msg.push({inline_data:{mime_type:h.match(/:(.*?);/)[1],data:d}})}
   cand.forEach((o,k)=>{msg.push({text:`Candidata ${k+1}:`});msg.push(parts[k])});
@@ -552,7 +558,8 @@ async function refine(it,hint=""){
 Títulos de lojas que apareceram na busca desse produto: ${JSON.stringify(titles)}.
 ${RULES}
 Confira com os títulos: descubra tecido, peso e estilo. Se a peça estava sem marca e a maioria dos títulos for da mesma marca e modelo parecidos, ou se a marca estava claramente errada, corrija nome e marca; senão mantenha os mesmos.
-Responda JSON: {"n":"nome simples com marca e modelo","m":"marca ou vazio","f":"tecido em 1 a 3 palavras ou vazio","s":"estilo","w":1|2|3,"o":[ocasiões]}`}],REFSCHEMA);
+${NAMING}
+Responda JSON: {"n":"nome da peça seguindo a regra","m":"marca ou vazio","f":"tecido em 1 a 3 palavras ou vazio","s":"estilo","w":1|2|3,"o":[ocasiões]}`}],REFSCHEMA);
     const occ=Array.isArray(r.o)?r.o.filter(o=>OCC.some(x=>x[0]===o)):[];
     const str=(x,n)=>typeof x==="string"?x.trim().slice(0,n):"";
     return {...it,name:str(r.n,60)||it.name,brand:hint?it.brand:(str(r.m,30)||it.brand),fabric:str(r.f,30)||it.fabric||"",style:str(r.s,20)||it.style||"",warm:[1,2,3].includes(+r.w)?+r.w:it.warm,occ:occ.length?occ:it.occ};
@@ -989,6 +996,22 @@ $("cfgSave").onclick=async()=>{
   if(keys().s){try{const r=await findImages("camiseta branca");m.push(r.length?"Serper funcionando.":"Serper respondeu sem imagens.")}catch(e){m.push("Serper: "+(e.code==="badkey"?"chave inválida.":"não respondeu (pode ser bloqueio do navegador)."))}}else m.push("Sem chave do Serper.");
   $("cfgMsg").textContent=m.join(" ");
 };
+$("nameBtn").onclick=async()=>{
+  const items=state.items.filter(i=>ready(i)&&!i.demo);if(!items.length)return toast("Nenhuma peça pra renomear");
+  if(!keys().g)return toast("Coloque a chave do Gemini primeiro");
+  $("nameBtn").disabled=true;$("cfgMsg").textContent="Melhorando os nomes…";
+  try{let n=0;
+    for(let a=0;a<items.length;a+=40){const part=items.slice(a,a+40);
+      const list=part.map((i,k)=>[k+1,i.name,i.brand||"",i.model||"",typeName(typeOf(i)),i.tone||i.color,i.fabric||"",i.style||"",["","calor","meia-estação","frio"][i.warm]||"",(i.opts||[]).slice(0,2).map(o=>o.n).join(" | ")]);
+      const r=await gem([{text:`Renomeie estas peças de roupa [n, nome atual, marca, modelo, tipo, cor, tecido, estilo, clima, títulos de loja]: ${JSON.stringify(list)}
+${NAMING}
+Se duas peças ficariam com o mesmo nome, diferencie pelo detalhe. Não invente marca que não está nos dados. Responda JSON: {"l":[{"i":1,"n":"novo nome"}]}`}],{type:"OBJECT",properties:{l:{type:"ARRAY",items:{type:"OBJECT",properties:{i:{type:"INTEGER"},n:{type:"STRING"}},required:["i","n"]}}},required:["l"]});
+      for(const x of Array.isArray(r.l)?r.l:[]){const it=part[+x.i-1];const nm=typeof x.n==="string"?x.n.trim().slice(0,48):"";if(it&&nm&&nm!==it.name){await putItem({...it,name:nm});n++}}
+    }
+    refresh();$("cfgMsg").textContent=`${n} nome(s) melhorado(s).`;
+  }catch(e){$("cfgMsg").textContent=e?.code==="rate_limited"?"Limite do Gemini. Tente daqui a um minuto.":"Não consegui agora. Tente de novo."}
+  $("nameBtn").disabled=false;
+};
 $("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({items:state.items,saved:state.saved})],{type:"application/json"}));a.download="meu-armario-backup.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $("imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
   try{const d=JSON.parse(await f.text());const have=new Set(state.items.map(i=>i.id)),haveS=new Set(state.saved.map(l=>l.id));let n=0;
@@ -1009,7 +1032,7 @@ function resetVP(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT
 document.addEventListener("focusout",()=>setTimeout(resetVP,80));
 window.visualViewport&&visualViewport.addEventListener("resize",()=>setTimeout(resetVP,80));
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-16n";
+const VER="2026-12-16o";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
