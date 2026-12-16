@@ -104,7 +104,7 @@ label.chip:focus-within{outline:2.5px solid var(--green);outline-offset:2px}
 .sheet>div{background:var(--bg);width:100%;max-width:560px;max-height:92dvh;overflow:auto;border-radius:30px 30px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom))}
 @media(min-width:700px){.sheet{align-items:center}.sheet>div{border-radius:30px}}
 .sheet .ph{width:150px;flex:none;box-shadow:var(--sh)}
-.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy);color:#fff;padding:11px 20px;border-radius:999px;font-weight:700;z-index:20;max-width:90vw;box-shadow:var(--sh)}
+.toast{pointer-events:none;position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy);color:#fff;padding:11px 20px;border-radius:999px;font-weight:700;z-index:20;max-width:90vw;box-shadow:var(--sh)}
 @media(prefers-color-scheme:light){:root:not([data-theme=dark]) .ph img.cut{mix-blend-mode:multiply;filter:none}}
 :root[data-theme=light] .ph img.cut{mix-blend-mode:multiply;filter:none}
 .opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -114,6 +114,16 @@ label.chip:focus-within{outline:2.5px solid var(--green);outline-offset:2px}
 .opts img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px;display:block;background:#fff}
 .note{background:var(--greenSoft);color:var(--greenInk);border-radius:18px;padding:12px 16px;font-size:14px;font-weight:600;margin-bottom:16px}
 .note button{margin-top:8px}
+html{touch-action:manipulation}
+button,label,.card{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.rec{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:10px}
+.rec .card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center;box-shadow:none;padding:0}
+.rec .card .tx{padding:0}
+.rec .card .tag{left:6px;bottom:6px;font-size:11px;padding:3px 8px}
+.rec .opts{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.rec .opts button{min-height:64px;padding:3px}
+.cat h3 button{margin-left:auto;min-height:36px;padding:4px 14px;font-size:13px}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
 </style>
 </head>
@@ -148,7 +158,7 @@ label.chip:focus-within{outline:2.5px solid var(--green);outline-offset:2px}
   <input type="file" id="cam" accept="image/*" capture="environment" hidden>
   <div class="sec" id="recentWrap" hidden>
     <h3 style="font-size:18px;margin-bottom:10px">Adicionadas agora</h3>
-    <div class="grid" id="recent"></div>
+    <div class="recs" id="recent"></div>
   </div>
 </section>
 
@@ -381,10 +391,22 @@ async function gem(parts,schema){
   let j;try{j=JSON.parse(t.replace(/^\s*```(json)?/,"").replace(/```\s*$/,""))}catch(e){const m2=t.match(/\{[\s\S]*\}/);if(!m2)throw {code:"format",message:"resposta sem JSON"};j=JSON.parse(m2[0])}
   return Array.isArray(j)?j[0]||{}:j;
 }
+const RULES=`Clima (w), pense no tecido e no peso da peça:
+1 = calor: linho, regata, tecido leve ou furadinho, camiseta comum de algodão fino, bermuda, short, saia leve, vestido leve, sandália, chinelo.
+2 = meia-estação, dias amenos sem muito frio: suéter fino, quarter zip, moletom leve, cardigã, camisa manga longa, camiseta de malha grossa ou pesada, jaqueta jeans, corta-vento, calça jeans ou de sarja, tênis, mocassim.
+3 = frio de verdade: lã grossa, tricô pesado, casaco acolchoado, puffer, sobretudo, parka, bota forrada, gorro, cachecol.
+Ocasiões (o), escolha só onde a peça cabe de verdade:
+- camiseta básica, regata, moletom, bermuda, jeans, tênis casual: casual (e encontro se for arrumadinha); nunca formal.
+- polo, quarter zip, camisa casual, suéter: casual, trabalho, encontro.
+- camisa social, blazer, alfaiataria, calça social, sapato social, mocassim: trabalho, formal, encontro.
+- roupa esportiva (dry-fit, legging, tênis de corrida, short de treino): academia (e casual se for tênis bonito).
+- peça de festa, brilho, vestido de festa: festa, encontro.
+- chinelo, sunga, biquíni, saída de praia, bermuda de tactel: praia, casual.
+- acessórios neutros (relógio, óculos, cinto, bolsa): casual, trabalho, encontro e outras que combinem.`;
 const PROMPT=`Foto com uma peça de roupa ou acessório (pode estar no corpo, no cabide, no chão ou num print de loja). Foque na peça principal e identifique exatamente qual produto é.
 Responda só JSON:
 {"n":"nome simples em pt-BR com a marca, ex.: Relógio Casio F-91W ou Camiseta Nike branca","m":"marca ou vazio","t":"${TYPES.map(t=>t[0]).join("|")}","c":"${COLORS.map(c=>c[0]).join("|")}","w":1|2|3,"o":["${OCC.map(o=>o[0]).join('","')}"],"q":"busca pra achar a foto oficial do produto numa loja: marca + modelo + tipo + cor"}
-w: 1 roupa de calor, 2 meia-estação, 3 frio. o: 1 a 4 ocasiões.
+${RULES}
 Marca e modelo: só se der pra ver logo, etiqueta ou se o produto for inconfundível; senão deixe a marca vazia e faça a busca com uma descrição genérica (ex.: camiseta lisa branca gola redonda).`;
 async function imgBlob(src){return src.startsWith("data:")?blobOf(src):await (await fetch(src)).blob()}
 const SCHEMA={type:"OBJECT",properties:{n:{type:"STRING"},m:{type:"STRING"},t:{type:"STRING",enum:TYPES.map(t=>t[0])},c:{type:"STRING",enum:COLORS.map(c=>c[0])},w:{type:"INTEGER"},o:{type:"ARRAY",items:{type:"STRING",enum:OCC.map(o=>o[0])}},q:{type:"STRING"}},required:["n","t","c","w","o","q"]};
@@ -405,7 +427,7 @@ async function findImages(q){
   const r=await fetch("https://google.serper.dev/images",{method:"POST",headers:{"X-API-KEY":k,"Content-Type":"application/json"},body:JSON.stringify({q,num:10,gl:"br",hl:"pt-br"})});
   if(!r.ok)throw {code:r.status===401||r.status===403?"badkey":"api"};
   const d=await r.json();
-  return (d.images||[]).filter(x=>/^https:\/\//.test(x.imageUrl||"")).slice(0,8).map(x=>({u:x.imageUrl,t:/^https:\/\//.test(x.thumbnailUrl||"")?x.thumbnailUrl:"",s:String(x.source||x.domain||"").slice(0,40)}));
+  return (d.images||[]).filter(x=>/^https:\/\//.test(x.imageUrl||"")).slice(0,8).map(x=>({u:x.imageUrl,t:/^https:\/\//.test(x.thumbnailUrl||"")?x.thumbnailUrl:"",s:String(x.source||x.domain||"").slice(0,40),n:String(x.title||"").slice(0,120)}));
 }
 /* imagens da internet: se uma não carregar, tenta a miniatura e depois a sua foto */
 document.addEventListener("error",e=>{const t=e.target;if(t.tagName!=="IMG"||!t.dataset.fb)return;let l=[];try{l=JSON.parse(t.dataset.fb)}catch(x){}const n=l.shift();t.dataset.fb=JSON.stringify(l);if(n)t.src=n},true);
@@ -420,6 +442,18 @@ async function withWeb(it,q){
     return {...it,err:"Nenhuma foto achada pra: "+q};
   }catch(e){return {...it,err:e?.code==="badkey"?"Chave do Serper não funcionou":"Busca da foto falhou"}}
 }
+/* confere clima, ocasiões e tecido usando os títulos das lojas */
+const REFSCHEMA={type:"OBJECT",properties:{f:{type:"STRING"},w:{type:"INTEGER"},o:{type:"ARRAY",items:{type:"STRING",enum:OCC.map(o=>o[0])}}},required:["f","w","o"]};
+async function refine(it){
+  const titles=(it.opts||[]).map(o=>o.n).filter(Boolean).slice(0,6);
+  try{const r=await gem([{text:`Peça: ${it.name} (${typeName(typeOf(it))}, cor ${it.color}). Títulos de lojas que vendem esse produto: ${JSON.stringify(titles)}.
+${RULES}
+Use os títulos pra descobrir o tecido e o peso. Responda JSON: {"f":"tecido em 1 a 3 palavras, ou vazio se não souber","w":1|2|3,"o":[ocasiões]}`}],REFSCHEMA);
+    const occ=Array.isArray(r.o)?r.o.filter(o=>OCC.some(x=>x[0]===o)):[];
+    return {...it,fabric:typeof r.f==="string"?r.f.slice(0,30):"",warm:[1,2,3].includes(+r.w)?+r.w:it.warm,occ:occ.length?occ:it.occ};
+  }catch(e){return it}
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
 /* fila: uma foto por vez, pra não estourar limite */
 const local={};let queue=Promise.resolve();
 function classify(id){queue=queue.then(async()=>{
@@ -427,7 +461,7 @@ function classify(id){queue=queue.then(async()=>{
   if(it.status!=="pending")await putItem({...it,status:"pending"}),refresh();
   const src=local[id]||it.orig||it.img;
   let t=null,err=null;
-  try{t=await autoTag(src)}catch(e){err=e}
+  for(let k=0;k<2&&!t;k++){try{t=await autoTag(src);err=null}catch(e){err=e;if(e?.code==="nokey"||e?.code==="badkey")break;await wait(e?.code==="rate_limited"?30000:1500)}}
   const cur=state.items.find(i=>i.id===id);if(!cur)return;
   if(!t){await putItem({...cur,status:"fail",err:err?.code==="nokey"?"Falta a chave do Gemini":err?.code==="badkey"?"Chave do Gemini não funcionou":err?.code==="rate_limited"?"Limite do Gemini, tente já já":"IA não reconheceu: "+String(err?.message||"erro").slice(0,80)});delete local[id];refresh();
     if(err?.code==="nokey")toast("Coloque a chave do Gemini nas configurações");
@@ -437,6 +471,7 @@ function classify(id){queue=queue.then(async()=>{
   const {q,...tags}=t;
   let next={...cur,...tags,orig:cur.orig||cur.img,q,status:"",err:""};
   next=await withWeb(next,q||[tags.brand,tags.name].filter(Boolean).join(" "));
+  if(next.opts?.length)next=await refine(next);
   await putItem(next);
   delete local[id];refresh();
 })}
@@ -457,16 +492,32 @@ function refresh(){
 let recent=[];
 function card(i){
   const tag=i.status==="pending"?`<span class="tag"><span class="spin"></span>Analisando</span>`:i.status==="fail"||!ready(i)?`<span class="tag bad">Classificar</span>`:i.pick?`<span class="tag">Escolha a foto</span>`:"";
-  const sub=ready(i)?`<span><span class="dot" style="background:${colorOf(i.color)[1]}"></span>${esc(i.color)} · ${esc(WARM.find(w=>w[0]===i.warm)?.[1]||"")}</span>`:`<span>${i.status==="pending"?"A IA está olhando a foto…":esc(i.err||"Toque pra classificar")}</span>`;
+  const sub=ready(i)?`<span><span class="dot" style="background:${colorOf(i.color)[1]}"></span>${esc(i.color)}${i.fabric?" · "+esc(i.fabric):""} · ${esc(WARM.find(w=>w[0]===i.warm)?.[1]||"")}</span>`:`<span>${i.status==="pending"?"A IA está olhando a foto…":esc(i.err||"Toque pra classificar")}</span>`;
   return `<button class="card" data-i="${esc(i.id)}"><div class="ph"><img class="${picCls(i)}" alt="${esc(i.name)}" src="${esc(pic(i))}" data-fb="${fb(i)}" referrerpolicy="no-referrer" loading="lazy">${tag}</div><div class="tx"><b>${esc(ready(i)?i.name:"Peça nova")}</b>${sub}</div></button>`;
 }
-function wireCards(root){root.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>openSheet(b.dataset.i))}
+function wireCards(){}
+const html=new WeakMap();
+function patch(box,entries){
+  const old=new Map([...box.children].map(n=>[n.dataset.k,n]));let prev=null;
+  for(const [k,h] of entries){
+    let n=old.get(k);
+    if(!n||html.get(n)!==h){const t=document.createElement("template");t.innerHTML=h.trim();const nn=t.content.firstElementChild;nn.dataset.k=k;html.set(nn,h);if(n)n.replaceWith(nn);n=nn}
+    old.delete(k);
+    const want=prev?prev.nextElementSibling:box.firstElementChild;if(n!==want)box.insertBefore(n,want);prev=n;
+  }
+  old.forEach(n=>n.remove());
+}
+/* um único ouvinte por lista: não some nem muda de lugar quando a lista atualiza */
+function onTap(box){box.addEventListener("click",e=>{
+  const pk=e.target.closest("[data-pk]");if(pk){choose(pk.dataset.pk,+pk.dataset.k);return}
+  const all=e.target.closest("[data-allai]");if(all){analyzeAll();return}
+  const c=e.target.closest("[data-i]");if(c)openSheet(c.dataset.i);
+})}
+onTap($("recent"));onTap($("closet"));
 function renderRecent(){
   const list=recent.map(id=>state.items.find(i=>i.id===id)).filter(Boolean);
   $("recentWrap").hidden=!list.length;
-  $("recent").innerHTML=list.map(i=>`<div>${card(i)}${i.opts?.length>1?`<div class="opts mini">${i.opts.slice(0,4).map((o,k)=>`<button type="button" data-pk="${esc(i.id)}" data-k="${k}" aria-pressed="${!i.useOrig&&o.u===i.img}" aria-label="Usar foto ${k+1}"><img alt="" src="${esc(o.t||o.u)}" referrerpolicy="no-referrer" loading="lazy"></button>`).join("")}</div>`:""}</div>`).join("");
-  wireCards($("recent"));
-  $("recent").querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>choose(b.dataset.pk,+b.dataset.k));
+  patch($("recent"),list.map(i=>[i.id,`<div class="rec">${card(i)}${i.opts?.length>1?`<div class="opts">${i.opts.slice(0,4).map((o,k)=>`<button type="button" data-pk="${esc(i.id)}" data-k="${k}" aria-pressed="${!i.useOrig&&o.u===i.img}" aria-label="Usar foto ${k+1}"><img alt="" src="${esc(o.t||o.u)}" referrerpolicy="no-referrer"></button>`).join("")}</div>`:""}</div>`]));
 }
 async function choose(id,k){const it=state.items.find(i=>i.id===id);const o=it?.opts?.[k];if(!o)return;await putItem({...it,img:o.u,thumb:o.t,web:1,useOrig:false,pick:0});refresh();if(!$("sheet").hidden&&sh===id)openSheet(id)}
 async function addFiles(files){
@@ -485,16 +536,18 @@ drop.ondragleave=()=>drop.classList.remove("over");
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");addFiles(e.dataTransfer.files)};
 
 /* ---------- armário por categoria ---------- */
+$("jump").addEventListener("click",e=>{const b=e.target.closest("[data-j]");if(b)$("g-"+b.dataset.j)?.scrollIntoView({behavior:"smooth",block:"start"})});
+function analyzeAll(){const todo=state.items.filter(i=>!ready(i)&&i.status!=="pending");todo.forEach(i=>classify(i.id));toast(todo.length?`Analisando ${todo.length} peça(s)…`:"Nada pendente")}
 function renderCloset(){
   if(!state.items.length){$("jump").innerHTML="";$("closet").innerHTML=`<div class="empty"><b>Seu armário está vazio</b>Adicione fotos das suas roupas na aba Adicionar.<div class="row" style="justify-content:center;margin-top:14px"><button data-go>Adicionar roupas</button><button class="alt" data-demo>Ver com exemplos</button></div></div>`;$("closet").querySelector("[data-go]").onclick=()=>show("add");$("closet").querySelector("[data-demo]").onclick=loadDemo;return}
   const groups=[];
   const todo=state.items.filter(i=>!ready(i));
   if(todo.length)groups.push(["todo","Para classificar",todo]);
   TYPES.forEach(([k,l])=>{const g=state.items.filter(i=>ready(i)&&typeOf(i)===k);if(g.length)groups.push([k,l,g])});
-  $("jump").innerHTML=groups.map(([k,l,g])=>`<button class="alt" data-j="${k}">${esc(l)}<b>${g.length}</b></button>`).join("");
-  $("jump").querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>$("g-"+b.dataset.j).scrollIntoView({behavior:"smooth",block:"start"}));
-  $("closet").innerHTML=groups.map(([k,l,g])=>`<div class="cat" id="g-${k}"><h3>${esc(l)} <small>${g.length}</small></h3><div class="grid">${g.map(card).join("")}</div></div>`).join("");
-  wireCards($("closet"));
+  patch($("jump"),groups.map(([k,l,g])=>[k,`<button class="alt" data-j="${k}">${esc(l)}<b>${g.length}</b></button>`]));
+  $("closet").querySelector(".empty")?.remove();
+  patch($("closet"),groups.map(([k,l])=>[k,`<div class="cat" id="g-${k}"><h3>${esc(l)} <small></small>${k==="todo"&&keys().g?`<button type="button" class="alt" data-allai>Analisar todas com IA</button>`:""}</h3><div class="grid"></div></div>`]));
+  groups.forEach(([k,l,g])=>{const el=$("g-"+k);el.querySelector("small").textContent=g.length;patch(el.querySelector(".grid"),g.map(i=>[i.id,card(i)]))});
 }
 
 /* ---------- ficha da peça ---------- */
@@ -514,7 +567,7 @@ $("shClose").onclick=()=>$("sheet").hidden=true;
 $("shFind").onsubmit=async e=>{e.preventDefault();const q=$("shQ").value.trim();if(!q)return;const it=state.items.find(i=>i.id===sh);if(!it)return;
   $("shOpts").innerHTML=`<p style="grid-column:1/-1;color:var(--soft);font-size:14px"><span class="spin"></span>Buscando…</p>`;
   const n=await withWeb({...it,orig:it.orig||it.img},q);await putItem({...n,pick:0});refresh();openSheet(sh);if(n.err)toast(n.err)};
-$("sheet").onclick=e=>{if(e.target===$("sheet"))$("sheet").hidden=true};
+for(const id of ["sheet","cfg"]){const el=$(id);let down=null;el.addEventListener("pointerdown",e=>down=e.target);el.addEventListener("click",e=>{if(e.target===el&&down===el)el.hidden=true})}
 $("shSave").onclick=async()=>{
   const it=state.items.find(i=>i.id===sh);if(!it)return;
   const ty=TYPES.find(t=>t[0]===$("shType").value);
