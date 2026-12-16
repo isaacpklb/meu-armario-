@@ -10,32 +10,32 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#1b2f5b">
+<meta name="theme-color" content="#103c47">
 <meta name="claude:search" content="Um armário digital pessoal em tela cheia com três abas: adicionar roupas por foto da galeria ou da câmera, ver todas as peças separadas por categoria e montar looks. A IA reconhece a roupa e a marca pela foto, busca a foto do produto na internet e preenche sozinha a categoria, a cor, o clima e as ocasiões de cada peça pela foto, e os looks são montados conforme a ocasião e o clima. Visual arredondado cor de porcelana com azul-marinho e verde, sincronizado entre celular e computador. Parecido com apps de guarda-roupa virtual e estilista pessoal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#f7efe2,#0c1322);--card:light-dark(#fffdf8,#141e33);--sf:light-dark(#f0e4d0,#1a2640);--sf2:light-dark(#e8d6bb,#223050);
---ink:light-dark(#15223d,#edf1f8);--soft:light-dark(#7d6548,#a9b3c9);--line:light-dark(#ead9bf,#24324f);
---navy:light-dark(#1b2f5b,#3a5ea8);--navyInk:#ffffff;--green:light-dark(#2f8a64,#4fc08f);--greenSoft:light-dark(#e1f0e8,#163a2c);--greenInk:light-dark(#1c5c41,#bff0d8);
+--bg:light-dark(#f6f1e7,#0b1a1e);--card:light-dark(#fffdf8,#12262b);--sf:light-dark(#ece4d4,#18323a);--sf2:light-dark(#e3d8c3,#1f3d46);
+--ink:light-dark(#142a30,#eef4f3);--soft:light-dark(#6b6656,#a7b8b6);--line:light-dark(#e3d8c3,#24424a);
+--navy:light-dark(#103c47,#2b6f7d);--navyInk:#ffffff;--green:light-dark(#2b8a7e,#4fbfb0);--greenSoft:light-dark(#dcefeb,#143a37);--greenInk:light-dark(#155c54,#bdeee7);
 --warn:#c0392b;--sh:0 1px 2px rgba(21,34,61,.05),0 8px 24px rgba(21,34,61,.07);--r:22px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 input,select,textarea{font-size:max(16px,1em)!important}
-html{background:linear-gradient(#1b2f5b 50%,var(--card) 50%)}
+html{background:linear-gradient(#103c47 50%,var(--card) 50%)}
 body{position:fixed;inset:0;height:auto!important;width:100%}
-.top{background:#1b2f5b!important;box-shadow:none;border:0}
+.top{background:#103c47!important;box-shadow:none;border:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
 h1{white-space:nowrap;font-size:25px;font-weight:800;margin:0;letter-spacing:-.01em}
 h2{font-size:30px;line-height:1.1;font-weight:800;margin:0 0 6px;letter-spacing:-.02em}
 h3{font-size:16px;font-weight:800;margin:0}
 p{margin:0}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:calc(14px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 14px max(18px,env(safe-area-inset-left));background:var(--navy);color:var(--navyInk)}
-.top h1::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#59c79a;margin-right:9px;vertical-align:1px}
+.top h1::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#f1e2c4;margin-right:9px;vertical-align:1px}
 .top .stats{order:3;width:100%;display:flex;flex-wrap:wrap;gap:8px;font-size:15px;line-height:1.3}
-.top .stats span{background:#f3e3c7;color:#4a3720;padding:6px 13px;border-radius:999px;font-weight:700}
+.top .stats span{background:#f1e2c4;color:#3b3020;padding:6px 13px;border-radius:999px;font-weight:700}
 .top #cfgBtn{margin-left:auto}
 .top .stats b{font-weight:800}
 nav{display:flex;gap:6px;order:3;margin:0;padding:8px max(12px,env(safe-area-inset-left)) max(4px,calc(env(safe-area-inset-bottom) - 22px));background:var(--card);border-radius:26px 26px 0 0;box-shadow:0 -6px 24px rgba(74,55,32,.10)}
@@ -101,12 +101,12 @@ label.chip:focus-within{outline:2.5px solid var(--green);outline-offset:2px}
 .look .hd button{min-height:36px;padding:4px 14px;font-size:14px}
 .look p{font-size:15px;color:var(--soft);margin-top:10px}
 .look .swap{color:var(--greenInk);background:var(--greenSoft);padding:8px 12px;border-radius:14px}
-.look .sc{font-size:13px;font-weight:800;background:#f3e3c7;color:#4a3720;padding:2px 9px;border-radius:999px;vertical-align:2px;margin-left:4px}
+.look .sc{font-size:13px;font-weight:800;background:#f1e2c4;color:#3b3020;padding:2px 9px;border-radius:999px;vertical-align:2px;margin-left:4px}
 .ask{display:flex;gap:8px;margin-top:12px}
 .talk{display:flex;align-items:center;gap:16px;background:var(--card);border-radius:28px;padding:16px 18px;box-shadow:var(--sh);margin-bottom:14px}
 .talk>div{display:flex;flex-direction:column;gap:2px;font-size:15px;color:var(--soft)}
 .talk b{font-size:18px;color:var(--ink)}
-#micBtn{flex:none;width:72px;height:72px;min-height:72px;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--green);box-shadow:0 6px 18px rgba(47,138,100,.35)}
+#micBtn{flex:none;width:72px;height:72px;min-height:72px;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--green);box-shadow:0 6px 18px rgba(43,138,126,.35)}
 #micBtn svg{width:32px;height:32px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
 #micBtn.rec{background:var(--warn);animation:pulse 1.2s infinite}
 #micBtn:disabled{opacity:.6}
@@ -954,7 +954,7 @@ function resetVP(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT
 document.addEventListener("focusout",()=>setTimeout(resetVP,80));
 window.visualViewport&&visualViewport.addEventListener("resize",()=>setTimeout(resetVP,80));
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-16k";
+const VER="2026-12-16l";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
