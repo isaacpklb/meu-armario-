@@ -897,8 +897,8 @@ function score(parts,t,cond,occ){
   return s+Math.random()*1.2;
 }
 /* looks só com roupas: cima + baixo (ou vestido) + calçado, casaco só quando o clima pede */
-function build(occ,t,cond,want=4){
-  const P=Object.fromEntries(CATS.map(([c])=>[c,pool(c,occ,t,cond)]));const base=baseItem();
+function build(occ,t,cond,want=4,relax=false){
+  const P=Object.fromEntries(CATS.map(([c])=>[c,relax?state.items.filter(i=>i.cat===c&&ready(i)):pool(c,occ,t,cond)]));const base=baseItem();
   if(base){P[base.cat]=[base];if(base.cat==="top"||base.cat==="bottom"){const o=base.cat==="top"?"bottom":"top";if(!P[o].length)P[o]=state.items.filter(i=>i.cat===o&&ready(i))}}
   let bases=[];if(P.top.length&&P.bottom.length)bases.push("tb");if(P.dress.length)bases.push("d");
   if(base?.cat==="dress")bases=["d"];if(base&&(base.cat==="top"||base.cat==="bottom"))bases=bases.filter(x=>x==="tb");
@@ -986,9 +986,17 @@ function groupLooks(cands,t,cond,occ){
   const tryAdd=o=>{
     o.alts=o.alts||{};
     for(const g of out){const d=diffOf(o,g),d2=diffOf(g,o);if(d.length<2&&d2.length<2){if(d.length===1){const from=g.parts.find(q=>q.cat===d[0].cat);if(from&&from.id!==baseId)addAlt(g.alts,from,d[0])}return}}
-    if(out.length<WANT)out.push(o);
+    if(out.length<WANT)out.push(o);else rest.push(o);
   };
-  cands.forEach(tryAdd);
+  const rest=[];
+  cands.forEach(o=>{const n=out.length;const before=rest.length;tryAdd(o);if(out.length===n&&rest.length===before)rest.push(o)});
+  /* armário pequeno: completa até 5 com looks que trocam pelo menos 1 peça */
+  for(const o of rest){
+    if(out.length>=WANT)break;
+    if(out.some(g=>!diffOf(o,g).length&&!diffOf(g,o).length))continue;
+    out.forEach(g=>{const d=diffOf(o,g);if(d.length===1){const from=g.parts.find(q=>q.cat===d[0].cat);if(from&&g.alts[from.id])g.alts[from.id]=g.alts[from.id].filter(i=>i.id!==d[0].id)}});
+    o.alts={};out.push(o);
+  }
   const usedAcc={};out.forEach(o=>{o.parts.filter(p=>p.cat==="acc").forEach(p=>usedAcc[p.id]=(usedAcc[p.id]||0)+1)});
   out.forEach(o=>{o.parts=addAcc(o.parts,t,cond,occ,usedAcc)});
   /* outras peças que também ficam boas em cada look */
@@ -1121,10 +1129,14 @@ function showLooks(list,msg){
   $("looks").innerHTML=list.map((o,i)=>lookCard("g"+i,o.parts,o.t||`Look ${i+1}`,o.p||"",saveBtn("g"+i),o.sc,null,o.hero,o.alts)).join("");
   wireSave($("looks"));
 }
+const withRules=(ai,occ,t,cond)=>{const mk=o=>({parts:o.parts,hero:heroOf(o.parts),p:tip(o.parts,t,cond)});
+  const strict=(build(occ,t,cond,60)||[]).map(mk);
+  /* armário pequeno: se as peças da ocasião/clima não dão 5 looks, usa as outras que passam (sem roupa de frio no calor) */
+  const relax=(build(occ,t,cond,60,true)||[]).map(o=>({...o,parts:fixLook(o.parts,t,cond,occ)})).filter(o=>o.parts).map(mk);
+  return [...ai,...strict,...relax]};
 function showGrouped(ai,occ,t,cond){
-  const rules=(build(occ,t,cond,40)||[]).map(o=>({parts:o.parts,hero:heroOf(o.parts),p:tip(o.parts,t,cond)}));
-  const list=groupLooks([...ai,...rules],t,cond,occ);if(!list.length)return false;
-  showLooks(list,(list.length<WANT?`Seu armário deu ${list.length} look${list.length>1?"s":""} bem diferente${list.length>1?"s":""}. Com mais peças eu monto 5. `:"")+"Toque numa peça pra trocar.");
+  const list=groupLooks(withRules(ai,occ,t,cond),t,cond,occ);if(!list.length)return false;
+  showLooks(list,(list.length<WANT?`Com as peças que você tem agora deu pra montar ${list.length} look${list.length>1?"s":""}. Adicionando mais roupas eu monto 5 ou mais. `:"")+"Toque numa peça pra trocar.");
   return true;
 }
 $("gen").onclick=async()=>{
@@ -1146,7 +1158,7 @@ $("askForm").onsubmit=async e=>{
   e.preventDefault();const q=$("askIn").value.trim();if(!q||!keys().g)return;
   const {occ,t,cond}=ctx();
   $("askBtn").disabled=true;$("askMsg").hidden=false;$("askMsg").textContent="O estilista está montando…";$("looks").innerHTML="";
-  try{const r=await aiLooks(occ,t,cond,q);$("askMsg").textContent=r.length?"":"Não achei combinação com essas peças.";if(r.length)showLooks(groupLooks(r,t,cond,occ),"")}
+  try{const r=await aiLooks(occ,t,cond,q);$("askMsg").textContent=r.length?"":"Não achei combinação com essas peças.";if(r.length)showLooks(groupLooks(withRules(r,occ,t,cond),t,cond,occ),"")}
   catch(err){$("askMsg").textContent=err?.code==="rate_limited"?"Muitos pedidos seguidos. Espere um pouco.":"Não consegui agora. Tente de novo."}
   $("askBtn").disabled=false;
 };
@@ -1191,7 +1203,7 @@ Responda JSON: {"tx":"o que a pessoa disse","o":"ocasião mais próxima (${OCC.m
   const {occ,t,cond}=ctx();lastAI=[];
   $("looks").innerHTML="";$("genMsg").textContent="O estilista está montando…";
   const res=await aiLooks(occ,t,cond,String(r.p||said).slice(0,300));
-  showLooks(res.length?groupLooks(res,t,cond,occ):res,res.length?"Montado pelo estilista a partir do que você falou.":"Não achei combinação com essas peças.");
+  showLooks(res.length?groupLooks(withRules(res,occ,t,cond),t,cond,occ):res,res.length?"Montado pelo estilista a partir do que você falou.":"Não achei combinação com essas peças.");
 }
 
 /* ---------- salvos ---------- */
@@ -1284,7 +1296,7 @@ function fitH(){
 }
 fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-17o";
+const VER="2026-12-17q";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
