@@ -524,7 +524,7 @@ $("shColor").innerHTML=COLORS.map(c=>`<option value="${c[0]}">${esc(c[0])}</opti
 /* ---------- chaves (ficam só neste navegador) ---------- */
 const LS=k=>{try{return localStorage.getItem(k)||""}catch(e){return ""}};
 const keys=()=>({g:LS("k_gemini").trim(),s:LS("k_serper").trim()});
-function keyUI(){const k=keys();$("keyNote").hidden=!!(k.g&&k.s);$("askForm").hidden=!k.g;$("talk").hidden=!k.g||!window.MediaRecorder||!navigator.mediaDevices?.getUserMedia}
+function keyUI(){const k=keys();$("keyNote").hidden=!!(k.g&&k.s);$("askForm").hidden=true;$("talk").hidden=!k.g||!window.MediaRecorder||!navigator.mediaDevices?.getUserMedia}
 document.addEventListener("click",e=>{if(e.target.closest("[data-cfg]"))openCfg()});
 
 /* ---------- Gemini: reconhece a peça ---------- */
@@ -1291,7 +1291,7 @@ function fitH(){
 }
 fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-17t";
+const VER="2026-12-17u";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
