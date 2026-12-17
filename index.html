@@ -133,7 +133,7 @@ button .spin{border-color:currentColor;border-right-color:transparent}
 .hero-tag{display:inline-block;font-size:14px;font-weight:800;color:var(--greenInk);background:var(--greenSoft);padding:3px 12px;border-radius:999px;margin:-4px 0 10px}
 .swapBtn{display:block;width:100%;text-align:left;margin-top:12px;background:var(--greenSoft);color:var(--greenInk);border-radius:16px;font-size:16px;padding:12px 14px;min-height:0}
 .also{margin-top:12px;background:var(--greenSoft);border-radius:16px;padding:10px 12px}.also>b{display:block;color:var(--greenInk);font-size:15px;margin-bottom:4px}.alsorow>span{display:block;font-size:14px;font-weight:700;margin:6px 0 2px;opacity:.8}
-.sug h3{font-size:20px;margin:0 0 4px}.sugTx{color:var(--soft);margin:0 0 12px;font-size:15px}
+.sug h3{font-size:20px;margin:0 0 12px}.addTitle{font-size:20px;margin:0 0 12px}.sugTx{color:var(--soft);margin:0 0 12px;font-size:15px}
 #sugBtn{width:100%}
 .sugProf{background:var(--greenSoft);color:var(--greenInk);border-radius:var(--r);padding:12px 14px;margin:4px 0 14px;font-size:15px}
 #sugList .sgc{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:10px;margin-bottom:12px}
@@ -241,6 +241,7 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
 <section id="t-add" hidden style="padding-top:18px">
   <p hidden id="addLead">Não precisa tirar foto na hora: dá pra usar fotos que já estão na sua galeria, várias de uma vez. A IA reconhece a peça e a marca e busca na internet a foto da loja pra colocar no seu armário.</p>
   <div class="note" id="keyNote" hidden>Pra IA reconhecer a peça e buscar a foto na internet, coloque suas chaves grátis nas configurações.<br><button type="button" data-cfg>Abrir configurações</button></div>
+  <h3 class="addTitle">Adicione suas fotos</h3>
   <div class="drop" id="drop">
     <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
     <div class="row" style="justify-content:center;margin-top:6px">
@@ -249,8 +250,7 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
     </div>
   </div>
   <form class="ask" id="txtAdd">
-    <input id="txtIn" placeholder="Ou escreva a peça: ex. polo Lacoste azul-marinho" aria-label="Escreva a peça">
-    <button class="alt" type="submit">Adicionar</button>
+    <input id="txtIn" placeholder="Ou escreva a peça: ex. polo Lacoste azul" aria-label="Escreva a peça" enterkeyhint="send">
   </form>
   <input type="file" id="files" accept="image/*" multiple hidden>
   <input type="file" id="cam" accept="image/*" capture="environment" hidden>
@@ -260,7 +260,6 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
   </div>
   <div class="sec sug">
     <h3>Sugestões pro seu armário</h3>
-    <p class="sugTx">A IA olha suas roupas, entende seu estilo e sugere peças de marcas boas que abrem looks novos.</p>
     <button id="sugBtn" type="button">Sugerir peças novas</button>
     <p id="sugMsg" class="sugTx"></p>
     <div id="sugList"></div>
@@ -1283,7 +1282,7 @@ function fitH(){
 }
 fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-17m";
+const VER="2026-12-17n";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
