@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="icon.png" id="appIcon">
 <link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
-<script>try{const i=localStorage.getItem("icone");if(i)document.getElementById("appIcon").href=i}catch(e){}</script>
+
 <link rel="icon" type="image/png" href="icon-512.png">
 <meta name="apple-mobile-web-app-title" content="Meu armário">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -121,8 +121,6 @@ label.chip:focus-within{outline:2.5px solid var(--green);outline-offset:2px}
 .lookbar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .lookbar button{background:var(--green);color:#fff;min-height:56px;font-size:17px;padding:10px 12px}
 .lookbar button.on{background:var(--greenInk)}
-.top.cover{background:linear-gradient(180deg,rgba(16,60,71,.35) 0%,rgba(16,60,71,.55) 55%,rgba(16,60,71,.92) 100%),var(--cover) center 62%/cover no-repeat!important;padding-top:calc(130px + env(safe-area-inset-top));padding-bottom:16px}
-.top.cover h1{text-shadow:0 2px 10px rgba(0,0,0,.45)}
 button,.btn,label.chip,.card,figure{transition:transform .08s ease,filter .08s ease,background-color .15s}
 button:active,.btn:active,label.chip:active,.card:active,#looks figure:active{transform:scale(.95);filter:brightness(.9)}
 label.chip:has(input:checked){transform:none}
@@ -335,10 +333,7 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
   <div class="row" style="justify-content:space-between"><h2 style="font-size:24px;margin:0">Configurações</h2><button class="ghost" id="cfgClose" type="button">Fechar</button></div>
   <div class="cfgq">
     <button class="alt" id="updBtn" type="button">Atualizar o app</button>
-    <label class="btn alt-l" for="coverIn">Foto do ícone</label>
-    <button class="ghost" id="coverDel" type="button">Ícone padrão</button>
   </div>
-  <input type="file" id="coverIn" accept="image/*" hidden>
   <p id="cfgMsg" style="font-size:14px;margin-top:10px"></p>
   <details class="fold"><summary>Mais opções</summary>
     <span class="lbl">Roupas do armário</span>
@@ -523,10 +518,14 @@ Ocasiões (o), escolha só onde a peça cabe de verdade:
 - peça de festa, brilho, vestido de festa: festa, encontro.
 - chinelo, sunga, biquíni, saída de praia, bermuda de tactel: praia, casual.
 - acessórios neutros (relógio, óculos, cinto, bolsa): casual, trabalho, encontro e outras que combinem.`;
-const NAMING=`Nome da peça: curto (2 a 6 palavras, até ~38 letras) e específico, pra bater o olho e saber qual é. Formato: tipo + marca + o que diferencia (modelo, tecido, gola, caimento ou estampa) + cor. Sempre com a marca quando souber.
-Bons: "Camiseta Hering básica branca", "Camiseta Reserva linho off-white", "Polo Lacoste piquet marinho", "Tênis Nike Air Force 1 branco", "Moletom Nike Club cinza-mescla", "Calça Levi's 501 jeans escuro".
-Sem marca: use o detalhe que diferencia, ex.: "Camiseta oversized preta estampada", "Camisa linho manga longa bege".
-Ruins: "Camiseta branca" (genérico), "Camiseta masculina básica de algodão gola redonda manga curta branca" (longo).`;
+const NAMING=`Nome da peça: SEMPRE nesta ordem: 1) a peça (Camiseta, Camisa, Polo, Regata, Blusa, Moletom, Suéter, Jaqueta, Casaco, Calça, Bermuda, Shorts, Tênis, Sapato, Bota, Chinelo, Boné, Relógio...), 2) a marca, 3) o que ela é (modelo, tecido ou detalhe), 4) a cor.
+Curto: 2 a 6 palavras, até ~38 letras, pra bater o olho e saber qual é.
+Bons: "Moletom Polo Ralph Lauren preto", "Tênis Vans Old Skool marrom", "Camiseta Hering básica branca", "Camisa Reserva linho off-white", "Polo Lacoste piquet marinho", "Calça Levi's 501 jeans escuro".
+Sem marca: peça + detalhe + cor, ex.: "Camiseta oversized preta estampada", "Bermuda sarja bege".
+Ruins: "Nike Air Force 1 branco" (falta a peça na frente), "Camiseta branca" (genérico), nomes longos demais.`;
+const PIECE={camiseta:"Camiseta",camisa:"Camisa",moletom:"Moletom",casaco:"Jaqueta",calca:"Calça",short:"Bermuda",saia:"Saia",vestido:"Vestido",calcado:"Tênis",bolsa:"Bolsa",acessorio:"Acessório",cabeca:"Boné"};
+const PIECEW=/^(camiseta|camisa|polo|regata|blusa|cropped|body|top|moletom|sueter|sweater|cardiga|tricot|malha|quarter|jaqueta|casaco|blazer|colete|corta|parka|sobretudo|calca|jeans|bermuda|short|shorts|saia|vestido|macacao|tenis|sapato|sapatenis|bota|coturno|chinelo|sandalia|mocassim|loafer|chuteira|bolsa|mochila|carteira|pochete|bone|chapeu|gorro|touca|viseira|oculos|relogio|cinto|colar|pulseira|anel|meia|cueca|sunga|pijama|conjunto|agasalho)/;
+function fixName(name,type){name=String(name||"").trim().replace(/\s+/g," ");if(!name)return PIECE[type]||"Peça";if(PIECEW.test(norm(name)))return name.charAt(0).toUpperCase()+name.slice(1);return `${PIECE[type]||"Peça"} ${name}`.slice(0,48)}
 const PROMPT=`Você é especialista em moda e produtos. Identifique a peça de roupa, calçado ou acessório (foto no corpo, no cabide, no chão, print de loja, ou só uma descrição escrita).
 Descubra marca e modelo sempre que puder: leia logo, etiqueta, estampa, bordado, palmilha, sola, zíper e botões, e reconheça formatos típicos (swoosh = Nike; três listras ou trevo = Adidas; jacaré = Lacoste; cavalinho = Ralph Lauren; bandeira = Tommy Hilfiger; formato de Air Force 1, Air Max, Dunk, Stan Smith, Samba, Superstar, Old Skool, Converse All Star, New Balance 550/574/9060, Birkenstock, Havaianas; marcas brasileiras como Reserva, Osklen, Hering, Aramis, Insider, Farm, Richards; varejo como Zara, Renner, C&A, Uniqlo).
 Se tiver um bom palpite, use. Se não der mesmo, deixe a marca vazia e descreva a peça.
@@ -546,7 +545,7 @@ async function autoTag(src,hint=""){
   const r=await gem(parts,SCHEMA,"low");
   const ty=pickType(r);if(!ty)throw {code:"format",message:"não reconheci o tipo da peça ("+String(r.t||"vazio").slice(0,30)+")"};
   r.c=norm(r.c);
-  return {type:ty[0],cat:ty[2],color:COLORS.some(c=>c[0]===r.c)?r.c:"cinza",warm:[1,2,3].includes(+r.w)?+r.w:2,occ:Array.isArray(r.o)?r.o.filter(o=>OCC.some(x=>x[0]===o)):[],name:typeof r.n==="string"&&r.n?r.n.slice(0,60):typeName(ty[0]),brand:typeof r.m==="string"?r.m.slice(0,30):"",model:typeof r.d==="string"?r.d.slice(0,40):"",tone:typeof r.h==="string"?r.h.slice(0,30):"",fabric:typeof r.f==="string"?r.f.slice(0,30):"",style:typeof r.s==="string"?r.s.slice(0,20):"",q:typeof r.q==="string"?r.q.slice(0,120):""};
+  return {type:ty[0],cat:ty[2],color:COLORS.some(c=>c[0]===r.c)?r.c:"cinza",warm:[1,2,3].includes(+r.w)?+r.w:2,occ:Array.isArray(r.o)?r.o.filter(o=>OCC.some(x=>x[0]===o)):[],name:fixName(typeof r.n==="string"?r.n.slice(0,60):"",ty[0]),brand:typeof r.m==="string"?r.m.slice(0,30):"",model:typeof r.d==="string"?r.d.slice(0,40):"",tone:typeof r.h==="string"?r.h.slice(0,30):"",fabric:typeof r.f==="string"?r.f.slice(0,30):"",style:typeof r.s==="string"?r.s.slice(0,20):"",q:typeof r.q==="string"?r.q.slice(0,120):""};
 }
 
 /* ---------- Serper: busca a foto do produto no Google Imagens ---------- */
@@ -613,7 +612,7 @@ async function withWeb(it,q){
     if(!opts.length)return {...it,err:"Nenhuma foto achada pra: "+q};
     opts=preRank(opts,it);const rk=await aiRank(opts,it);const meta=rk.meta;opts=rk.filter(o=>!genBad().test(norm(o.s+" "+o.d+" "+o.n)));if(!opts.length)opts=rk;opts=opts.slice(0,8).map(({sc,ai,w,h,d,...o})=>o);
     let out={...it,web:1,useOrig:false,img:opts[0].u,thumb:opts[0].t,opts,q,pick:opts.length>1?1:0};
-    if(meta){out={...out,name:meta.name||out.name,brand:it.hint?out.brand:(meta.brand||out.brand),fabric:meta.fabric||out.fabric||"",style:meta.style||out.style||"",warm:meta.warm||out.warm,occ:meta.occ.length?meta.occ:out.occ,checked:1}}
+    if(meta){out={...out,name:meta.name?fixName(meta.name,typeOf(out)):out.name,brand:it.hint?out.brand:(meta.brand||out.brand),fabric:meta.fabric||out.fabric||"",style:meta.style||out.style||"",warm:meta.warm||out.warm,occ:meta.occ.length?meta.occ:out.occ,checked:1}}
     return out;
   }catch(e){return {...it,err:e?.code==="badkey"?"Chave do Serper não funcionou":"Busca da foto falhou"}}
 }
@@ -629,7 +628,7 @@ ${NAMING}
 Responda JSON: {"n":"nome da peça seguindo a regra","m":"marca ou vazio","f":"tecido em 1 a 3 palavras ou vazio","s":"estilo","w":1|2|3,"o":[ocasiões]}`}],REFSCHEMA);
     const occ=Array.isArray(r.o)?r.o.filter(o=>OCC.some(x=>x[0]===o)):[];
     const str=(x,n)=>typeof x==="string"?x.trim().slice(0,n):"";
-    return {...it,name:str(r.n,60)||it.name,brand:hint?it.brand:(str(r.m,30)||it.brand),fabric:str(r.f,30)||it.fabric||"",style:str(r.s,20)||it.style||"",warm:[1,2,3].includes(+r.w)?+r.w:it.warm,occ:occ.length?occ:it.occ};
+    return {...it,name:str(r.n,60)?fixName(str(r.n,60),typeOf(it)):it.name,brand:hint?it.brand:(str(r.m,30)||it.brand),fabric:str(r.f,30)||it.fabric||"",style:str(r.s,20)||it.style||"",warm:[1,2,3].includes(+r.w)?+r.w:it.warm,occ:occ.length?occ:it.occ};
   }catch(e){return it}
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -1130,7 +1129,7 @@ $("nameBtn").onclick=async()=>{
       const r=await gem([{text:`Renomeie estas peças de roupa [n, nome atual, marca, modelo, tipo, cor, tecido, estilo, clima, títulos de loja]: ${JSON.stringify(list)}
 ${NAMING}
 Se duas peças ficariam com o mesmo nome, diferencie pelo detalhe. Não invente marca que não está nos dados. Responda JSON: {"l":[{"i":1,"n":"novo nome"}]}`}],{type:"OBJECT",properties:{l:{type:"ARRAY",items:{type:"OBJECT",properties:{i:{type:"INTEGER"},n:{type:"STRING"}},required:["i","n"]}}},required:["l"]});
-      for(const x of Array.isArray(r.l)?r.l:[]){const it=part[+x.i-1];const nm=typeof x.n==="string"?x.n.trim().slice(0,48):"";if(it&&nm&&nm!==it.name){await putItem({...it,name:nm});n++}}
+      for(const x of Array.isArray(r.l)?r.l:[]){const it=part[+x.i-1];const nm=typeof x.n==="string"&&x.n.trim()?fixName(x.n.trim().slice(0,48),typeOf(it||{})):"";if(it&&nm&&nm!==it.name){await putItem({...it,name:nm});n++}}
     }
     refresh();$("cfgMsg").textContent=`${n} nome(s) melhorado(s).`;
   }catch(e){$("cfgMsg").textContent=e?.code==="rate_limited"?"Limite do Gemini. Tente daqui a um minuto.":"Não consegui agora. Tente de novo."}
@@ -1139,13 +1138,7 @@ Se duas peças ficariam com o mesmo nome, diferencie pelo detalhe. Não invente 
 async function withBusy(b,label,fn){const old=b.innerHTML;b.disabled=true;b.classList.add("busy");b.innerHTML=`<span class="spin"></span>${label}`;try{return await fn()}finally{b.disabled=false;b.classList.remove("busy");b.innerHTML=old;b.classList.remove("flash");void b.offsetWidth;b.classList.add("flash")}}
 function busyWrap(id,label){const b=$(id),f=b.onclick;if(f)b.onclick=e=>withBusy(b,label,()=>f.call(b,e))}
 setTimeout(()=>{busyWrap("cfgSave","Testando…");busyWrap("nameBtn","Melhorando nomes…");busyWrap("gen","Montando…")},0);
-/* foto do ícone: guardada só no aparelho, nunca vai pra internet */
-function squareIcon(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const n=Math.min(img.width,img.height),c=document.createElement("canvas");c.width=c.height=512;c.getContext("2d").drawImage(img,(img.width-n)/2,(img.height-n)/2,n,n,0,0,512,512);URL.revokeObjectURL(img.src);res(c.toDataURL("image/jpeg",.85))};img.onerror=rej;img.src=URL.createObjectURL(file)})}
-function applyCover(){const c=LS("icone");document.getElementById("appIcon").href=c||"icon.png";$("coverDel").hidden=!c;try{localStorage.removeItem("capa")}catch(e){}}
-$("coverIn").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
-  try{localStorage.setItem("icone",await squareIcon(f));applyCover();$("cfgMsg").textContent="Foto do ícone salva neste aparelho. Agora adicione o app de novo à tela inicial pelo Safari pra ela aparecer.";toast("Foto do ícone salva")}catch(err){toast("Não consegui usar essa foto")}};
-$("coverDel").onclick=()=>{try{localStorage.removeItem("icone")}catch(e){}applyCover();toast("Ícone padrão")};
-applyCover();
+try{localStorage.removeItem("capa");localStorage.removeItem("icone")}catch(e){}
 $("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({items:state.items,saved:state.saved})],{type:"application/json"}));a.download="meu-armario-backup.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $("imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
   try{const d=JSON.parse(await f.text());const have=new Set(state.items.map(i=>i.id)),haveS=new Set(state.saved.map(l=>l.id));let n=0;
@@ -1171,7 +1164,7 @@ function resetVP(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT
 document.addEventListener("focusout",()=>setTimeout(resetVP,80));
 window.visualViewport&&visualViewport.addEventListener("resize",()=>setTimeout(resetVP,80));
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-17f";
+const VER="2026-12-17g";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
