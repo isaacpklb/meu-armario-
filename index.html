@@ -150,6 +150,7 @@ button .spin{border-color:currentColor;border-right-color:transparent}
 .perfTop{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:center;margin-top:6px}.perfTop b{font-size:18px;display:block;line-height:1.25}.perfTop p{margin:6px 0 0;font-size:15px}
 .perfCard .ph{border-radius:14px;aspect-ratio:1;overflow:hidden;background:#fff}.perfCard .ph img{width:100%;height:100%;object-fit:contain}
 .perfAlt{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.perfAlt b{font-size:15px}.perfAlt.bad{opacity:.75}
+.fam{display:inline-block;background:color-mix(in srgb,var(--fc) 18%,#fff);color:color-mix(in srgb,var(--fc) 70%,#000);border:1.5px solid var(--fc);font-weight:800;font-size:13px;padding:1px 9px;border-radius:999px;line-height:1.5}
 .swapBtn small{display:block;font-weight:600;opacity:.85;font-size:14px;margin-top:2px}
 .alts{margin-top:12px;background:var(--bg);border-radius:18px;padding:12px}
 .alts b{font-size:15px}
@@ -495,12 +496,14 @@ const SUGSCHEMA={type:"OBJECT",properties:{perfil:{type:"STRING"},falta:{type:"S
 async function suggest(){
   const items=state.items.filter(ready);
   if(items.length<3)throw {message:"Adicione pelo menos 3 peças pra eu entender seu estilo."};
-  const list=items.map((i,k)=>[k+1,i.name,typeName(typeOf(i)),i.color,i.brand||"",i.style||"",(i.occ||[]).join("/")]);
+  const list=items.map((i,k)=>[k+1,i.name,typeName(typeOf(i)),i.cat==="perf"?`família ${i.fam||"?"}, ${INT[i.inten]||""}, ${PT[i.ptime]||""}`:i.color,i.brand||"",i.style||"",(i.occ||[]).join("/")]);
+  const perfs=items.filter(i=>i.cat==="perf");
   const count=TYPES.map(t=>[t[1],items.filter(i=>typeOf(i)===t[0]).length]);
   const prompt=`Você é um personal stylist ${gen()==="f"?"de moda feminina":gen()==="m"?"de moda masculina":""} no Brasil. Este é o armário da pessoa [n, nome, tipo, cor, marca, estilo, ocasiões]: ${JSON.stringify(list)}
 Quantidade por tipo: ${JSON.stringify(count)}
 1) Entenda o estilo e a imagem que a pessoa passa (marcas, cores, ocasiões). perfil = 1 ou 2 frases sobre isso.
 2) Veja o que mais falta: tipos com poucas peças, cores que não existem e que conversariam com o resto, ocasiões sem opção. falta = 1 frase.
+PERFUMES: a pessoa tem ${perfs.length} perfume(s)${perfs.length?`: ${perfs.map(i=>`${i.name} (${i.fam||"?"})`).join("; ")}`:""}. Veja quais famílias e situações faltam (ex.: nenhum cítrico ou aquático pro calor e academia, nenhum amadeirado ou especiado pra noite e frio, nenhum discreto pro trabalho) e inclua 1 ou 2 perfumes entre as sugestões (t = "perfume"), de marcas boas (ex.: Dior, Chanel, Giorgio Armani, Yves Saint Laurent, Prada, Versace, Jean Paul Gaultier, Montblanc, Azzaro, Hugo Boss, Paco Rabanne, Natura Essencial, O Boticário Malbec, Granado), no estilo dela. Pra perfume: n = "Perfume" + marca + nome + concentração; p = a família, as notas principais e o que ele cobre que falta; k = 2 peças de roupa que combinam com o clima dele.
 3) Sugira 6 peças novas que mais aumentam as combinações, variadas (calçado, parte de cima, de baixo, casaco, acessório como relógio, boné, bolsa, óculos, cinto), sempre na linha do estilo dela, mas trazendo algo um pouco diferente do que ela já tem.
 Regras: só marcas de boa qualidade e boa reputação, vendidas no Brasil (ex.: Reserva, Aramis, Osklen, Richards, Foxton, Lacoste, Polo Ralph Lauren, Tommy Hilfiger, Levi's, Calvin Klein, Hugo Boss, New Balance, Adidas Originals, Nike, Vans, Converse, Veja, Asics, Onitsuka Tiger, Timberland, Clarks, Democrata, Casio, Seiko, Tissot, Ray-Ban, Oakley, New Era, Fossil, Herschel), escolhendo as que combinam com o estilo dela. Modelos reais e conhecidos, nada genérico. Não sugira o que ela já tem. ${genTxt()}
 Pra cada peça: n = nome começando SEMPRE pela peça (Tênis, Camisa, Polo, Calça, Jaqueta, Relógio, Boné, Óculos, Bolsa, Cinto...) + marca + modelo + cor, ex.: "Tênis New Balance 574 cinza", "Relógio Casio Vintage A168 prata"; t = tipo; m = marca; q = busca pra achar a foto do produto na loja; p = por que essa peça, 1 frase curta (o que ela abre no armário); k = números de 2 a 4 peças do armário que combinam com ela; f = faixa de preço em reais (ex.: "R$ 500 a 700").
@@ -731,9 +734,13 @@ function refresh(){
 
 /* ---------- adicionar ---------- */
 let recent=[];
+const FAMS=[["citric","Cítrico","#e8b923"],["aquat|marin","Aquático","#3d9bd1"],["aromat|fougere|lavanda","Aromático","#7b8fd0"],["verde","Verde","#4f9a55"],["floral","Floral","#e087a8"],["amadeir","Amadeirado","#8b5e3c"],["especia","Especiado","#c8552d"],["orient|ambar|amber","Oriental","#c98a2b"],["gourmand|doce|baunilha","Gourmand","#a5607e"],["couro","Couro","#4f3426"]];
+const famOf=p=>{const f=norm(p.fam||"");return FAMS.find(([re])=>new RegExp(re).test(f))||(f?[f,p.fam.charAt(0).toUpperCase()+p.fam.slice(1),"#9a9488"]:null)};
+const famChip=p=>{const f=famOf(p);return f?`<span class="fam" style="--fc:${f[2]}">${esc(f[1])}</span>`:""};
+const INT=["","Leve","Média","Forte"],PT={dia:"Dia",noite:"Noite",ambos:"Dia e noite"};
 function card(i){
   const tag=i.status==="pending"?`<span class="tag"><span class="spin"></span>${ready(i)?"Buscando foto":"Analisando"}</span>`:i.status==="fail"||!ready(i)?`<span class="tag bad">Classificar</span>`:i.pick?`<span class="tag">Escolha a foto</span>`:"";
-  const sub=ready(i)?`<span><span class="dot" style="background:${colorOf(i.color)[1]}"></span>${esc(i.color)}${i.fabric?" · "+esc(i.fabric):""} · ${esc(WARM.find(w=>w[0]===i.warm)?.[1]||"")}</span>`:`<span>${i.status==="pending"?"A IA está olhando a foto…":esc(i.err||"Toque pra classificar")}</span>`;
+  const sub=ready(i)&&i.cat==="perf"?`<span>${famChip(i)} ${esc([PT[i.ptime],INT[i.inten]].filter(Boolean).join(" · "))}</span>`:ready(i)?`<span><span class="dot" style="background:${colorOf(i.color)[1]}"></span>${esc(i.color)}${i.fabric?" · "+esc(i.fabric):""} · ${esc(WARM.find(w=>w[0]===i.warm)?.[1]||"")}</span>`:`<span>${i.status==="pending"?"A IA está olhando a foto…":esc(i.err||"Toque pra classificar")}</span>`;
   return `<button class="card" data-i="${esc(i.id)}"><div class="ph"><img class="${picCls(i)}" alt="${esc(i.name)}" src="${esc(pic(i))}" data-fb="${fb(i)}" referrerpolicy="no-referrer" loading="lazy">${tag}</div><div class="tx"><b>${esc(ready(i)?i.name:"Peça nova")}</b>${sub}</div></button>`;
 }
 function wireCards(){}
@@ -1006,7 +1013,7 @@ function showPerf(){
   if(!r.length){box.innerHTML=`<div class="perfCard"><b>Você ainda não tem perfumes no armário.</b><small>Na aba Adicionar, tire foto do frasco ou escolha da galeria: a IA reconhece o perfume e as notas.</small></div>`;box.hidden=false;return}
   const [a,b]=r,bad=r.length>2&&r.at(-1).s<a.s-4?r.at(-1):null;
   const img=p=>`<div class="ph"><img class="${picCls(p)}" src="${esc(pic(p))}" data-fb="${fb(p)}" referrerpolicy="no-referrer" alt=""></div>`;
-  box.innerHTML=`<div class="perfCard"><span class="hero-tag">Perfume de hoje · ${esc(occName(occ))}, ${t}°C</span><div class="perfTop">${img(a.i)}<div><b>${esc(a.i.name)}</b>${famTxt(a.i)?`<small>${esc(famTxt(a.i))}</small>`:""}<p>${esc(a.why?a.why[0].toUpperCase()+a.why.slice(1)+".":"É o que melhor combina com hoje.")} Use ${a.sprays} borrifada${a.sprays>1?"s":""}.</p></div></div>${b?`<div class="perfAlt">${img(b.i)}<div><small>2ª opção</small><b>${esc(b.i.name)}</b></div></div>`:""}${bad?`<div class="perfAlt bad">${img(bad.i)}<div><small>Evite hoje</small><b>${esc(bad.i.name)}</b></div></div>`:""}</div>`;
+  box.innerHTML=`<div class="perfCard"><span class="hero-tag">Perfume de hoje · ${esc(occName(occ))}, ${t}°C</span><div class="perfTop">${img(a.i)}<div><b>${esc(a.i.name)}</b><small>${famChip(a.i)} ${esc(a.i.notes||"")}</small><p>${esc(a.why?a.why[0].toUpperCase()+a.why.slice(1)+".":"É o que melhor combina com hoje.")} Use ${a.sprays} borrifada${a.sprays>1?"s":""}.</p></div></div>${b?`<div class="perfAlt">${img(b.i)}<div><small>2ª opção ${famChip(b.i)}</small><b>${esc(b.i.name)}</b></div></div>`:""}${bad?`<div class="perfAlt bad">${img(bad.i)}<div><small>Evite hoje ${famChip(bad.i)}</small><b>${esc(bad.i.name)}</b></div></div>`:""}</div>`;
   box.hidden=false;
 }
 /* 5 looks bem diferentes; combinações parecidas viram "também combina" */
@@ -1343,7 +1350,7 @@ function fitH(){
 }
 fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-17v";
+const VER="2026-12-17w";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
