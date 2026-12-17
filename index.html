@@ -104,6 +104,13 @@ label.chip:focus-within{outline:2.5px solid var(--green);outline-offset:2px}
 .look .swap{color:var(--greenInk);background:var(--greenSoft);padding:8px 12px;border-radius:14px}
 .look .sc{font-size:13px;font-weight:800;background:#f1e2c4;color:#3b3020;padding:2px 9px;border-radius:999px;vertical-align:2px;margin-left:4px}
 .ask{display:flex;gap:8px;margin-top:12px}
+button,.btn,label.chip,.card,figure{transition:transform .08s ease,filter .08s ease,background-color .15s}
+button:active,.btn:active,label.chip:active,.card:active,#looks figure:active{transform:scale(.95);filter:brightness(.9)}
+label.chip:has(input:checked){transform:none}
+button.busy{opacity:.85}
+button .spin{border-color:currentColor;border-right-color:transparent}
+.flash{animation:flash .9s ease}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(43,138,126,.55)}100%{box-shadow:0 0 0 14px rgba(43,138,126,0)}}
 #looks .look figure{cursor:pointer}
 .look figure.hero .ph{box-shadow:0 0 0 3px var(--green)}
 .hero-tag{display:inline-block;font-size:14px;font-weight:800;color:var(--greenInk);background:var(--greenSoft);padding:3px 12px;border-radius:999px;margin:-4px 0 10px}
@@ -939,7 +946,7 @@ function showAlts(art,key,pid){
   const box=art.querySelector(".alts");if(!box.hidden&&box.dataset.for===pid){box.hidden=true;return}
   const {occ,t,cond}=ctx();
   const c=state.items.filter(i=>ready(i)&&i.cat===cur.cat&&i.id!==pid).map(i=>({i,s:score(parts.map(p=>p.id===pid?i:p),t,cond,occ)-Math.random()*1.2})).sort((a,b)=>b.s-a.s).slice(0,8);
-  box.innerHTML=c.length?`<b>Trocar ${esc(cur.name)} por:</b><div class="altrow">${c.map(({i})=>`<button type="button" data-alt="${esc(i.id)}" data-from="${esc(pid)}"><div class="ph"><img class="${picCls(i)}" src="${esc(pic(i))}" data-fb="${fb(i)}" referrerpolicy="no-referrer" alt=""></div><span>${esc(i.name)}</span></button>`).join("")}</div>`:`<b>Não há outra peça desse tipo no armário.</b>`;
+  box.innerHTML=(c.length?`<b>Trocar ${esc(cur.name)} por:</b><div class="altrow">${c.map(({i})=>`<button type="button" data-alt="${esc(i.id)}" data-from="${esc(pid)}"><div class="ph"><img class="${picCls(i)}" src="${esc(pic(i))}" data-fb="${fb(i)}" referrerpolicy="no-referrer" alt=""></div><span>${esc(i.name)}</span></button>`).join("")}</div>`:`<b>Não há outra peça desse tipo no armário.</b>`)+`<button type="button" class="ghost" data-usebase="${esc(pid)}" style="margin-top:10px;width:100%">Ver mais looks com ${esc(cur.name)}</button>`;
   box.dataset.for=pid;box.hidden=false;
 }
 function applySwap(key,fromId,to){
@@ -951,6 +958,7 @@ function applySwap(key,fromId,to){
 }
 $("looks").addEventListener("click",e=>{
   const art=e.target.closest("[data-lk]");if(!art)return;const key=art.dataset.lk;
+  const ub=e.target.closest("[data-usebase]");if(ub){setBase(ub.dataset.usebase);$("baseBox").scrollIntoView({behavior:"smooth",block:"center"});return}
   if(e.target.closest("[data-swk]")){const m=lookMeta[key];if(m?.swap)applySwap(key,m.swap.from.id,m.swap.to);return}
   const alt=e.target.closest("[data-alt]");if(alt){applySwap(key,alt.dataset.from,state.items.find(i=>i.id===alt.dataset.alt));return}
   const fig=e.target.closest("[data-fp]");if(fig)showAlts(art,key,fig.dataset.fp);
@@ -1071,7 +1079,7 @@ async function loadDemo(){
 }
 
 /* ---------- configurações e backup ---------- */
-function openCfg(){$("genPick").innerHTML=GEN.map(([v,l])=>`<label class="chip"><input type="radio" name="gen" value="${v}"${gen()===v?" checked":""}>${l}</label>`).join("");$("genPick").onchange=e=>{try{localStorage.setItem("genero",e.target.value)}catch(x){}toast("Pronto. As próximas buscas seguem isso.")};const k=keys();$("kG").value=k.g;$("kS").value=k.s;$("cfgMsg").textContent="";$("cfg").hidden=false}
+function openCfg(){$("genPick").innerHTML=GEN.map(([v,l])=>`<label class="chip"><input type="radio" name="gen" value="${v}"${gen()===v?" checked":""}>${l}</label>`).join("");$("genPick").onchange=e=>{try{localStorage.setItem("genero",e.target.value)}catch(x){}const l=e.target.closest("label");l&&(l.classList.remove("flash"),void l.offsetWidth,l.classList.add("flash"));$("cfgMsg").textContent="Salvo: a busca agora traz roupas "+GEN.find(g=>g[0]===e.target.value)[1].toLowerCase()+".";toast("Salvo")};const k=keys();$("kG").value=k.g;$("kS").value=k.s;$("cfgMsg").textContent="";$("cfg").hidden=false}
 $("cfgBtn").onclick=openCfg;
 $("cfgClose").onclick=()=>$("cfg").hidden=true;
 $("cfgSave").onclick=async()=>{
@@ -1098,6 +1106,9 @@ Se duas peças ficariam com o mesmo nome, diferencie pelo detalhe. Não invente 
   }catch(e){$("cfgMsg").textContent=e?.code==="rate_limited"?"Limite do Gemini. Tente daqui a um minuto.":"Não consegui agora. Tente de novo."}
   $("nameBtn").disabled=false;
 };
+async function withBusy(b,label,fn){const old=b.innerHTML;b.disabled=true;b.classList.add("busy");b.innerHTML=`<span class="spin"></span>${label}`;try{return await fn()}finally{b.disabled=false;b.classList.remove("busy");b.innerHTML=old;b.classList.remove("flash");void b.offsetWidth;b.classList.add("flash")}}
+function busyWrap(id,label){const b=$(id),f=b.onclick;if(f)b.onclick=e=>withBusy(b,label,()=>f.call(b,e))}
+setTimeout(()=>{busyWrap("cfgSave","Testando…");busyWrap("nameBtn","Melhorando nomes…");busyWrap("gen","Montando…")},0);
 $("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({items:state.items,saved:state.saved})],{type:"application/json"}));a.download="meu-armario-backup.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $("imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
   try{const d=JSON.parse(await f.text());const have=new Set(state.items.map(i=>i.id)),haveS=new Set(state.saved.map(l=>l.id));let n=0;
@@ -1117,17 +1128,18 @@ let lastScroll=0,touching=false,lastEnd=0;const mainEl=document.querySelector("m
 mainEl.addEventListener("touchstart",()=>touching=true,{passive:true});mainEl.addEventListener("touchend",()=>{touching=false;lastEnd=Date.now()},{passive:true});
 mainEl.addEventListener("scroll",()=>{if(touching||Date.now()-lastEnd<1200)lastScroll=Date.now()},{passive:true});
 document.addEventListener("click",e=>{if(Date.now()-lastScroll<180&&e.target.closest&&e.target.closest("main")&&!e.target.closest("input,label")){e.stopPropagation();e.preventDefault()}},true);
+document.addEventListener("touchstart",()=>{},{passive:true});
 /* teclado do iPhone: quando fecha, devolve a tela pro lugar */
 function resetVP(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0}
 document.addEventListener("focusout",()=>setTimeout(resetVP,80));
 window.visualViewport&&visualViewport.addEventListener("resize",()=>setTimeout(resetVP,80));
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-17b";
+const VER="2026-12-17c";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
 }
-document.getElementById("verLbl").textContent="Versão "+VER;document.getElementById("updBtn").onclick=()=>location.replace(location.pathname+"?v="+Date.now());
+document.getElementById("verLbl").textContent="Versão "+VER;document.getElementById("updBtn").onclick=e=>{e.currentTarget.innerHTML='<span class="spin"></span>Atualizando…';e.currentTarget.disabled=true;setTimeout(()=>location.replace(location.pathname+"?v="+Date.now()),150)};
 checkUpdate();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate()});
 </script>
 </body>
