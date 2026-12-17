@@ -42,6 +42,7 @@ p{margin:0}
 .top .stats span{background:#f1e2c4;color:#3b3020;padding:6px 13px;border-radius:999px;font-weight:700}
 .top #cfgBtn{margin-left:auto}
 .top .stats b{font-weight:800}
+.top .stats [data-go]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}.top .stats [data-go]:active{transform:scale(.94);background:#e6d2a8}
 nav{display:flex;gap:12px;order:3;margin:0;padding:6px max(14px,env(safe-area-inset-left)) max(6px,calc(env(safe-area-inset-bottom) - 18px));background:var(--bg);box-shadow:none}
 nav button{flex:1;border:0;background:var(--card);box-shadow:0 4px 16px rgba(16,60,71,.14);color:var(--soft);font:800 15px Nunito,sans-serif;padding:4px 4px;min-height:58px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
 nav button svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -228,7 +229,7 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
 <body>
 <div class="top">
   <h1>Meu armário</h1>
-  <div class="stats"><span><b id="nPieces">0</b> peças</span><span><b id="nLooks">0</b> looks possíveis</span><span id="sync" hidden>Salvo neste aparelho.</span></div>
+  <div class="stats"><span role="button" tabindex="0" data-go="closet"><b id="nPieces">0</b> peças</span><span role="button" tabindex="0" data-go="looks"><b id="nLooks">0</b> looks possíveis</span><span id="sync" hidden>Salvo neste aparelho.</span></div>
   <button id="cfgBtn" aria-label="Configurações" style="background:#1d5562;min-height:42px;width:42px;padding:0;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
 </div>
 
@@ -709,6 +710,7 @@ async function work(id,hint=""){{
 /* ---------- abas ---------- */
 const tabs=[...document.querySelectorAll("nav button")];
 let tab="looks";
+document.querySelector(".top .stats").addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)show(g.dataset.go)});
 function show(t){tab=t;tabs.forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!=="t-"+t);document.querySelector("main").scrollTop=0;refresh()}
 tabs.forEach(b=>b.onclick=()=>show(b.dataset.t));
 function refresh(){
@@ -1289,7 +1291,7 @@ function fitH(){
 }
 fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-17r";
+const VER="2026-12-17s";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
