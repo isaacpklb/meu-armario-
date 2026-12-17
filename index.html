@@ -1066,6 +1066,16 @@ function groupLooks(cands,t,cond,occ){
   const tryAdd=o=>{
     o.alts=o.alts||{};
     for(const g of out){const d=diffOf(o,g),d2=diffOf(g,o);if(d.length<2&&d2.length<2){if(d.length===1){const from=g.parts.find(q=>q.cat===d[0].cat);if(from&&from.id!==baseId)addAlt(g.alts,from,d[0])}return}}
+    /* peça base é sempre o destaque; sem base, cada look tem um destaque diferente e ele não volta em outro look */
+    const b=baseId&&o.parts.find(p=>p.id===baseId);
+    if(b)o.hero=b;
+    else{
+      o.hero=o.hero&&o.parts.includes(o.hero)&&o.hero.cat!=="acc"&&o.hero.cat!=="perf"?o.hero:heroOf(o.parts);
+      const h=o.hero;
+      if(h&&out.some(g=>g.parts.some(p=>p.id===h.id)))return;
+      if(out.some(g=>g.hero&&o.parts.some(p=>p.id===g.hero.id)))return;
+      if(!h&&out.some(g=>!g.hero))return;
+    }
     if(out.length<WANT)out.push(o);else rest.push(o);
   };
   const rest=[];
@@ -1100,7 +1110,8 @@ Hoje: ${t}°C, ${cond}. Ocasião: ${occName(occ)}.${extra?` Pedido da pessoa: ${
 ${STYLE}
 ${lastAI.length?`Já mostrei estes (monte outros): ${JSON.stringify(lastAI)}`:""}
 VARIEDADE (muito importante):
-- Cada look tem um DESTAQUE diferente, a peça que chama atenção: num é o calçado, noutro a parte de cima, noutro a parte de baixo (ou o casaco). Diga o número dela em "d".
+- Cada look tem um DESTAQUE, a peça que chama atenção e molda o resto do look: num é o calçado, noutro a parte de cima, noutro a parte de baixo (ou o casaco). Diga o número dela em "d".
+- O destaque de um look NUNCA pode ser o destaque de outro, e não use essa peça de novo nos outros looks: cada look nasce de uma peça-chave diferente.${base?" Com peça base: o destaque de todos é a peça base (d = número dela).":""}
 - Nunca repita a mesma combinação de cores entre os looks. No máximo 1 look todo neutro; nos outros, use as peças com cor, estampa ou textura do armário.
 - Explore peças diferentes: prefira as que ainda não apareceram.
 - O destaque é 1 peça; o resto apoia e conversa com ela.
@@ -1380,7 +1391,7 @@ function fitH(){
 }
 fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-17x";
+const VER="2026-12-17y";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
