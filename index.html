@@ -133,6 +133,15 @@ button .spin{border-color:currentColor;border-right-color:transparent}
 .hero-tag{display:inline-block;font-size:14px;font-weight:800;color:var(--greenInk);background:var(--greenSoft);padding:3px 12px;border-radius:999px;margin:-4px 0 10px}
 .swapBtn{display:block;width:100%;text-align:left;margin-top:12px;background:var(--greenSoft);color:var(--greenInk);border-radius:16px;font-size:16px;padding:12px 14px;min-height:0}
 .also{margin-top:12px;background:var(--greenSoft);border-radius:16px;padding:10px 12px}.also>b{display:block;color:var(--greenInk);font-size:15px;margin-bottom:4px}.alsorow>span{display:block;font-size:14px;font-weight:700;margin:6px 0 2px;opacity:.8}
+.sug h3{font-size:20px;margin:0 0 4px}.sugTx{color:var(--soft);margin:0 0 12px;font-size:15px}
+#sugBtn{width:100%}
+.sugProf{background:var(--greenSoft);color:var(--greenInk);border-radius:var(--r);padding:12px 14px;margin:4px 0 14px;font-size:15px}
+#sugList .sgc{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:10px;margin-bottom:12px}
+#sugList .sgc .ph{border-radius:14px;aspect-ratio:1;overflow:hidden;background:#fff}#sugList .sgc .ph img{width:100%;height:100%;object-fit:contain}
+#sugList .sgc b{display:block;font-size:17px;line-height:1.25}#sugList .sgc small{display:block;color:var(--soft);font-size:14px;margin-top:3px}
+#sugList .sgc .pr{display:inline-block;font-size:13px;font-weight:800;background:var(--sf);border-radius:999px;padding:2px 10px;margin-top:6px}
+#sugList .sgc .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}#sugList .sgc .row a,#sugList .sgc .row button{font-size:14px;min-height:38px;padding:6px 12px;border-radius:999px;text-decoration:none;display:inline-flex;align-items:center}
+#sugList .sgc .row a{background:var(--green);color:#fff;font-weight:800}
 .swapBtn small{display:block;font-weight:600;opacity:.85;font-size:14px;margin-top:2px}
 .alts{margin-top:12px;background:var(--bg);border-radius:18px;padding:12px}
 .alts b{font-size:15px}
@@ -248,6 +257,13 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
   <div class="sec" id="recentWrap" hidden>
     <h3 style="font-size:18px;margin-bottom:10px">Adicionadas agora</h3>
     <div class="recs" id="recent"></div>
+  </div>
+  <div class="sec sug">
+    <h3>Sugestões pro seu armário</h3>
+    <p class="sugTx">A IA olha suas roupas, entende seu estilo e sugere peças de marcas boas que abrem looks novos.</p>
+    <button id="sugBtn" type="button">Sugerir peças novas</button>
+    <p id="sugMsg" class="sugTx"></p>
+    <div id="sugList"></div>
   </div>
 </section>
 
@@ -465,6 +481,31 @@ function blobOf(dataURL){const [h,b]=dataURL.split(",");const bin=atob(b);const 
 function shrink(file,m=640,qq=.78){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{s=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL("image/jpeg",qq))};img.onerror=rej;img.src=URL.createObjectURL(file)})}
 
 /* ---------- utilidades ---------- */
+/* ---------- sugestões de peças novas ---------- */
+const SUGSCHEMA={type:"OBJECT",properties:{perfil:{type:"STRING"},falta:{type:"STRING"},s:{type:"ARRAY",items:{type:"OBJECT",properties:{n:{type:"STRING"},t:{type:"STRING",enum:TYPES.map(t=>t[0])},m:{type:"STRING"},q:{type:"STRING"},p:{type:"STRING"},k:{type:"ARRAY",items:{type:"INTEGER"}},f:{type:"STRING"}},required:["n","t","m","q","p"]}}},required:["perfil","s"]};
+async function suggest(){
+  const items=state.items.filter(ready);
+  if(items.length<3)throw {message:"Adicione pelo menos 3 peças pra eu entender seu estilo."};
+  const list=items.map((i,k)=>[k+1,i.name,typeName(typeOf(i)),i.color,i.brand||"",i.style||"",(i.occ||[]).join("/")]);
+  const count=TYPES.map(t=>[t[1],items.filter(i=>typeOf(i)===t[0]).length]);
+  const prompt=`Você é um personal stylist ${gen()==="f"?"de moda feminina":gen()==="m"?"de moda masculina":""} no Brasil. Este é o armário da pessoa [n, nome, tipo, cor, marca, estilo, ocasiões]: ${JSON.stringify(list)}
+Quantidade por tipo: ${JSON.stringify(count)}
+1) Entenda o estilo e a imagem que a pessoa passa (marcas, cores, ocasiões). perfil = 1 ou 2 frases sobre isso.
+2) Veja o que mais falta: tipos com poucas peças, cores que não existem e que conversariam com o resto, ocasiões sem opção. falta = 1 frase.
+3) Sugira 6 peças novas que mais aumentam as combinações, variadas (calçado, parte de cima, de baixo, casaco, acessório como relógio, boné, bolsa, óculos, cinto), sempre na linha do estilo dela, mas trazendo algo um pouco diferente do que ela já tem.
+Regras: só marcas de boa qualidade e boa reputação, vendidas no Brasil (ex.: Reserva, Aramis, Osklen, Richards, Foxton, Lacoste, Polo Ralph Lauren, Tommy Hilfiger, Levi's, Calvin Klein, Hugo Boss, New Balance, Adidas Originals, Nike, Vans, Converse, Veja, Asics, Onitsuka Tiger, Timberland, Clarks, Democrata, Casio, Seiko, Tissot, Ray-Ban, Oakley, New Era, Fossil, Herschel), escolhendo as que combinam com o estilo dela. Modelos reais e conhecidos, nada genérico. Não sugira o que ela já tem. ${genTxt()}
+Pra cada peça: n = nome começando SEMPRE pela peça (Tênis, Camisa, Polo, Calça, Jaqueta, Relógio, Boné, Óculos, Bolsa, Cinto...) + marca + modelo + cor, ex.: "Tênis New Balance 574 cinza", "Relógio Casio Vintage A168 prata"; t = tipo; m = marca; q = busca pra achar a foto do produto na loja; p = por que essa peça, 1 frase curta (o que ela abre no armário); k = números de 2 a 4 peças do armário que combinam com ela; f = faixa de preço em reais (ex.: "R$ 500 a 700").
+Responda JSON: {"perfil":"","falta":"","s":[{"n":"","t":"","m":"","q":"","p":"","k":[],"f":""}]}`;
+  const r=await gem([{text:prompt}],SUGSCHEMA,"low");
+  const sug=(Array.isArray(r.s)?r.s:[]).filter(x=>x&&typeof x.n==="string").slice(0,8).map(x=>({n:fixName(x.n.slice(0,60),TYPES.some(t=>t[0]===x.t)?x.t:""),t:x.t,m:String(x.m||"").slice(0,30),q:String(x.q||x.n).slice(0,120),p:String(x.p||"").slice(0,200),f:String(x.f||"").slice(0,30),k:(Array.isArray(x.k)?x.k:[]).map(n=>items[+n-1]?.name).filter(Boolean).slice(0,4),img:""}));
+  await Promise.all(sug.map(async x=>{try{const o=preRank(await findImages(x.q),{brand:x.m,model:"",type:x.t,cat:""}).filter(o=>o.sc>-3);if(o[0])x.img=o[0].t||o[0].u}catch(e){}}));
+  return {perfil:String(r.perfil||"").slice(0,300),falta:String(r.falta||"").slice(0,200),sug,at:Date.now()};
+}
+function renderSug(d){
+  if(!d||!d.sug?.length){$("sugList").innerHTML="";return}
+  $("sugList").innerHTML=`<div class="sugProf"><b>Seu estilo:</b> ${esc(d.perfil)}${d.falta?`<br><b>O que mais falta:</b> ${esc(d.falta)}`:""}</div>`+d.sug.map((x,k)=>`<div class="sgc"><div class="ph">${x.img?`<img src="${esc(x.img)}" referrerpolicy="no-referrer" alt="" loading="lazy" onerror="this.remove()">`:""}</div><div><b>${esc(x.n)}</b>${x.f?`<span class="pr">${esc(x.f)}</span>`:""}<small>${esc(x.p)}</small>${x.k.length?`<small>Combina com: ${esc(x.k.join(", "))}</small>`:""}<div class="row"><a href="https://www.google.com/search?tbm=shop&q=${encodeURIComponent(x.n)}" target="_blank" rel="noopener">Ver nas lojas</a><button type="button" class="alt" data-bought="${k}">Já comprei</button></div></div></div>`).join("");
+}
+let sugData=null;try{sugData=JSON.parse(LS("sugestoes")||"null")}catch(e){}
 function toast(t){const el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>el.hidden=true,2400)}
 function ask(t){return new Promise(r=>{$("dlgTxt").textContent=t;$("dlg").hidden=false;$("dlgOk").onclick=()=>{$("dlg").hidden=true;r(true)};$("dlgNo").onclick=()=>{$("dlg").hidden=true;r(false)}})}
 function chips(el,list,name,type){el.innerHTML=list.map(([v,l])=>`<label class="chip"><input type="${type}" name="${name}" value="${v}">${esc(l)}</label>`).join("")}
@@ -708,6 +749,20 @@ function renderRecent(){
   patch($("recent"),list.map(i=>[i.id,`<div class="rec">${card(i)}${i.opts?.length>1?`<div class="opts">${i.opts.slice(0,4).map((o,k)=>`<button type="button" data-pk="${esc(i.id)}" data-k="${k}" aria-pressed="${!i.useOrig&&o.u===i.img}" aria-label="Usar foto ${k+1}"><img alt="" src="${esc(o.t||o.u)}" referrerpolicy="no-referrer"></button>`).join("")}</div>`:""}</div>`]));
 }
 async function choose(id,k){const it=state.items.find(i=>i.id===id);const o=it?.opts?.[k];if(!o)return;await putItem({...it,img:o.u,thumb:o.t,web:1,useOrig:false,pick:0});refresh();if(!$("sheet").hidden&&sh===id)openSheet(id)}
+renderSug(sugData);
+$("sugBtn").onclick=async()=>{
+  if(!keys().g)return toast("Coloque a chave do Gemini nas configurações");
+  const b=$("sugBtn");b.disabled=true;b.innerHTML='<span class="spin"></span>Analisando seu armário…';$("sugMsg").textContent="";
+  try{sugData=await suggest();try{localStorage.setItem("sugestoes",JSON.stringify(sugData))}catch(e){}renderSug(sugData);$("sugMsg").textContent="Toque de novo pra ver outras ideias."}
+  catch(e){$("sugMsg").textContent=e?.message&&!e.code?e.message:"Não consegui agora. Tente de novo."}
+  b.disabled=false;b.textContent="Sugerir peças novas";
+};
+$("sugList").addEventListener("click",async e=>{
+  const bt=e.target.closest("[data-bought]");if(!bt||!sugData)return;const x=sugData.sug[+bt.dataset.bought];if(!x)return;
+  const id=uid();recent.unshift(id);
+  await putItem({id,name:x.n,type:"",cat:"",color:"",warm:2,occ:[],img:svg("top","#d9d4c8"),textOnly:1,hint:x.n,at:Date.now(),status:"pending"});
+  refresh();classify(id,x.n);bt.disabled=true;bt.textContent="Adicionada";toast("Adicionando ao armário…");
+});
 $("txtAdd").onsubmit=async e=>{
   e.preventDefault();const q=$("txtIn").value.trim();if(!q)return;
   if(!keys().g)return toast("Coloque a chave do Gemini nas configurações");
@@ -1227,7 +1282,7 @@ function fitH(){
 }
 fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-17j";
+const VER="2026-12-17k";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
