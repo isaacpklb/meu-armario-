@@ -42,11 +42,11 @@ p{margin:0}
 .top .stats span{background:#f1e2c4;color:#3b3020;padding:6px 13px;border-radius:999px;font-weight:700}
 .top #cfgBtn{margin-left:auto}
 .top .stats b{font-weight:800}
-nav{display:flex;gap:6px;order:3;margin:0;padding:4px max(12px,env(safe-area-inset-left)) max(4px,calc(env(safe-area-inset-bottom) - 20px));background:var(--card);border-radius:26px 26px 0 0;box-shadow:0 -6px 24px rgba(74,55,32,.10)}
-nav button{flex:1;border:0;background:none;color:var(--soft);font:800 15px Nunito,sans-serif;padding:4px 4px;min-height:58px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+nav{display:flex;gap:12px;order:3;margin:0;padding:6px max(14px,env(safe-area-inset-left)) max(6px,calc(env(safe-area-inset-bottom) - 18px));background:transparent;box-shadow:none}
+nav button{flex:1;border:0;background:var(--card);box-shadow:0 4px 16px rgba(16,60,71,.14);color:var(--soft);font:800 15px Nunito,sans-serif;padding:4px 4px;min-height:58px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
 nav button svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-nav button[aria-selected=true]{color:var(--greenInk);background:var(--greenSoft)}
-@media(min-width:900px){nav{order:0;align-self:center;margin:14px auto 0;border-radius:28px;padding:6px;box-shadow:var(--sh)}nav button{flex:none;flex-direction:row;gap:8px;font-size:15px;padding:0 26px;min-height:46px}}
+nav button[aria-selected=true]{color:#f3e6c8;background:#103c47;box-shadow:0 6px 18px rgba(16,60,71,.30)}
+@media(min-width:900px){nav{order:0;align-self:center;margin:14px auto 0;padding:6px}nav button{flex:none;flex-direction:row;gap:8px;font-size:15px;padding:0 26px;min-height:46px}}
 main{flex:1;overflow-y:auto;overflow-x:clip;-webkit-overflow-scrolling:touch}
 main>section{padding:22px max(18px,env(safe-area-inset-right)) 28px max(18px,env(safe-area-inset-left));max-width:1400px;margin:0 auto}
 [hidden]{display:none!important}
@@ -823,9 +823,10 @@ const GSET=new Set(GOOD.map(x=>pairKey(...x.split("+")))),BSET=new Set(BAD.map(x
 function harmony(cols){let h=0;const u=[...new Set(cols)];for(let i=0;i<u.length;i++)for(let j=i+1;j<u.length;j++){const k=pairKey(u[i],u[j]);if(GSET.has(k))h+=1.5;else if(BSET.has(k))h-=3}return h}
 function score(parts,t,cond,occ){
   let s=0;const tw=target(t);
-  parts.forEach(p=>{if(p.off)s-=4;if(p.cat!=="shoes")s-=Math.abs(p.warm-tw)*2.5;if(p.cat==="shoes"&&tw===3&&p.warm===1)s-=3});
+  const cl=parts.filter(p=>p.cat!=="acc");
+  parts.forEach(p=>{if(p.cat==="acc"){if(typeOf(p)==="cabeca"&&["formal","trabalho","festa"].includes(occ)&&!/óculos|oculos/i.test(p.name))s-=4;if(p.occ?.length&&!p.occ.includes(occ))s-=1.5;return}if(p.off)s-=4;if(p.cat!=="shoes")s-=Math.abs(p.warm-tw)*2.5;if(p.cat==="shoes"&&tw===3&&p.warm===1)s-=3});
   /* tudo no mesmo nível: nada de camisa social com bermuda de praia */
-  const f=parts.map(formal);const spread=Math.max(...f)-Math.min(...f);if(spread>1.2)s-=(spread-1.2)*4;
+  const f=cl.map(formal);const spread=Math.max(...f)-Math.min(...f);if(spread>1.2)s-=(spread-1.2)*4;
   const want={formal:3,trabalho:2.2,festa:1.8,encontro:1.6,casual:1,praia:0.4,academia:0.4}[occ]??1;
   s-=Math.abs(f.reduce((a,b)=>a+b,0)/f.length-want)*1.5;
   s+=harmony(parts.map(p=>p.color));
@@ -869,7 +870,8 @@ function diverse(out,want){
 }
 /* estilista com IA: monta os looks como uma pessoa de moda montaria */
 const STYLE=`ESTRUTURA
-- Um look é: parte de cima + parte de baixo (ou vestido) + calçado. Sem acessórios.
+- Um look é: parte de cima + parte de baixo (ou vestido) + calçado + os acessórios do armário que combinarem (relógio, boné, bolsa, óculos, cinto...). Acessório é parte do look, não um extra: coloque sempre que tiver um que combine.
+- No máximo 1 acessório de cada tipo (1 relógio, 1 boné, 1 bolsa). O acessório segue a cor e a formalidade do look: boné só em look casual, praia ou esportivo; relógio de metal ou couro vai bem em quase tudo.
 - Casaco, jaqueta, suéter ou moletom por cima só com frio (abaixo de ~20°C), chuva ou vento. Acima de 26°C nada de peça de frio: camiseta, polo, regata ou camisa leve com bermuda, short, saia ou calça leve.
 
 TEORIA DE COR
@@ -894,7 +896,7 @@ const LOOKSCHEMA={type:"OBJECT",properties:{l:{type:"ARRAY",items:{type:"OBJECT"
 let lastAI=[];
 /* garante a estrutura: 1 peça por grupo, base completa, calçado, sem casaco no calor */
 function fixLook(parts,t,cond,occ){
-  const by={};parts.forEach(p=>{if(p.cat!=="acc"&&!by[p.cat])by[p.cat]=p});
+  const by={},acc={};parts.forEach(p=>{if(p.cat==="acc"){if(!acc[typeOf(p)])acc[typeOf(p)]=p}else if(!by[p.cat])by[p.cat]=p});
   if(by.dress){delete by.top;delete by.bottom}
   if(!by.dress&&!(by.top&&by.bottom))return null;
   if(t>=26&&cond!=="chuva")delete by.outer;
@@ -902,12 +904,25 @@ function fixLook(parts,t,cond,occ){
   if(t>=26&&core.some(p=>(p.warm===3||p.type==="moletom")&&p.id!==baseId))return null;
   if(t<15&&!by.outer&&core.every(p=>p.warm===1))return null;
   if(!by.shoes){const sh=pool("shoes",occ,t,cond);if(sh.length)by.shoes=sh.map(x=>({x,s:score([...Object.values(by),x],t,cond,occ)})).sort((a,b)=>b.s-a.s)[0].x}
-  return Object.values(by);
+  return [...Object.values(by),...Object.values(acc)];
 }
 /* 5 looks bem diferentes; combinações parecidas viram "também combina" */
 const WANT=5;
-function addAlt(alts,from,to){if(!from||!to||from.id===to.id||from.cat!==to.cat)return;const a=alts[from.id]||(alts[from.id]=[]);if(!a.some(x=>x.id===to.id)&&a.length<4)a.push(to)}
-const diffOf=(a,b)=>a.parts.filter(p=>!b.parts.some(q=>q.id===p.id));
+const sameKind=(a,b)=>a.cat===b.cat&&(a.cat!=="acc"||typeOf(a)===typeOf(b));
+function addAlt(alts,from,to){if(!from||!to||from.id===to.id||!sameKind(from,to))return;const a=alts[from.id]||(alts[from.id]=[]);if(!a.some(x=>x.id===to.id)&&a.length<4)a.push(to)}
+const diffOf=(a,b)=>a.parts.filter(p=>p.cat!=="acc"&&!b.parts.some(q=>q.id===p.id));
+/* completa o look com 1 acessório de cada tipo que combine, variando entre os looks */
+function addAcc(parts,t,cond,occ,usedAcc){
+  const have=new Set(parts.filter(p=>p.cat==="acc").map(typeOf));let cur=[...parts];
+  const accs=state.items.filter(i=>i.cat==="acc"&&ready(i));
+  [...new Set(accs.map(typeOf))].forEach(ty=>{
+    if(have.has(ty))return;
+    const base=score(cur,t,cond,occ);
+    const best=accs.filter(i=>typeOf(i)===ty).map(i=>({i,s:score([...cur,i],t,cond,occ)-(usedAcc[i.id]||0)*.8})).sort((a,b)=>b.s-a.s)[0];
+    if(best&&best.s>=base-1.5){cur.push(best.i);usedAcc[best.i.id]=(usedAcc[best.i.id]||0)+1}
+  });
+  return cur;
+}
 function groupLooks(cands,t,cond,occ){
   const out=[];
   const tryAdd=o=>{
@@ -916,19 +931,21 @@ function groupLooks(cands,t,cond,occ){
     if(out.length<WANT)out.push(o);
   };
   cands.forEach(tryAdd);
+  const usedAcc={};out.forEach(o=>{o.parts.filter(p=>p.cat==="acc").forEach(p=>usedAcc[p.id]=(usedAcc[p.id]||0)+1)});
+  out.forEach(o=>{o.parts=addAcc(o.parts,t,cond,occ,usedAcc)});
   /* outras peças que também ficam boas em cada look */
   const usedIds=new Set(out.flatMap(o=>o.parts.map(p=>p.id)));
   out.forEach(o=>{
     const base=score(o.parts,t,cond,occ);
     o.parts.forEach(p=>{
       if(p.id===baseId||(o.alts[p.id]||[]).length>=3)return;
-      state.items.filter(i=>ready(i)&&i.cat===p.cat&&!o.parts.includes(i)).map(i=>({i,s:score(o.parts.map(q=>q===p?i:q),t,cond,occ)-(usedIds.has(i.id)?1:0)})).filter(x=>x.s>=base-1.5).sort((a,b)=>b.s-a.s).slice(0,2).forEach(x=>addAlt(o.alts,p,x.i));
+      state.items.filter(i=>ready(i)&&sameKind(i,p)&&!o.parts.includes(i)).map(i=>({i,s:score(o.parts.map(q=>q===p?i:q),t,cond,occ)-(usedIds.has(i.id)?1:0)})).filter(x=>x.s>=base-1.5).sort((a,b)=>b.s-a.s).slice(0,2).forEach(x=>addAlt(o.alts,p,x.i));
     });
   });
   return out;
 }
 async function aiLooks(occ,t,cond,extra=""){
-  const items=state.items.filter(i=>ready(i)&&i.cat!=="acc");const base=baseItem();
+  const items=state.items.filter(i=>ready(i));const base=baseItem();
   const list=items.map((i,k)=>[k+1,i.name,typeName(typeOf(i)),i.color,["","calor","meia-estação","frio"][i.warm]||"",(i.occ||[]).join("/"),i.fabric||"",i.tone||"",i.style||""]);
   const prompt=`Você é um estilista experiente montando looks com as roupas de uma pessoa.
 Armário [n, nome, tipo, cor, clima, ocasiões, tecido, tom exato, estilo]: ${JSON.stringify(list)}
@@ -956,7 +973,7 @@ Monte os 5 looks, do melhor pro menos bom, usando só os números do armário. R
     if(!parts||(base&&!parts.includes(base)))continue;const k=parts.map(p=>p.id).sort().join();if(seen.has(k))continue;seen.add(k);
     const sc=Math.max(1,Math.min(10,Math.round(+l.s||0)))||0;
     const hero=items[+l.d-1];const alts={};
-    (Array.isArray(l.a)?l.a:[]).forEach(a=>{const fr=items[+a?.de-1];if(!fr||!parts.includes(fr)||fr.id===baseId)return;(Array.isArray(a.op)?a.op:[]).map(n=>items[+n-1]).filter(o=>o&&o.cat===fr.cat&&!parts.includes(o)).forEach(o=>addAlt(alts,fr,o))});
+    (Array.isArray(l.a)?l.a:[]).forEach(a=>{const fr=items[+a?.de-1];if(!fr||!parts.includes(fr)||fr.id===baseId)return;(Array.isArray(a.op)?a.op:[]).map(n=>items[+n-1]).filter(o=>o&&sameKind(o,fr)&&!parts.includes(o)).forEach(o=>addAlt(alts,fr,o))});
     res.push({parts,sc,alts,hero:hero&&parts.includes(hero)?hero:heroOf(parts),t:String(l.t||"Look").slice(0,40),p:[l.c,l.p].filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim().slice(0,200)).join(" "),n:(Array.isArray(l.i)?l.i:[]).map(Number)});
   }
   res.sort((a,b)=>(b.sc||0)-(a.sc||0));
@@ -1000,7 +1017,7 @@ function showAlts(art,key,pid){
   const parts=shown[key],cur=parts.find(p=>p.id===pid);if(!cur)return;
   const box=art.querySelector(".alts");if(!box.hidden&&box.dataset.for===pid){box.hidden=true;return}
   const {occ,t,cond}=ctx();
-  const c=state.items.filter(i=>ready(i)&&i.cat===cur.cat&&i.id!==pid).map(i=>({i,s:score(parts.map(p=>p.id===pid?i:p),t,cond,occ)-Math.random()*1.2})).sort((a,b)=>b.s-a.s).slice(0,8);
+  const c=state.items.filter(i=>ready(i)&&sameKind(i,cur)&&i.id!==pid).map(i=>({i,s:score(parts.map(p=>p.id===pid?i:p),t,cond,occ)-Math.random()*1.2})).sort((a,b)=>b.s-a.s).slice(0,8);
   box.innerHTML=(c.length?`<b>Trocar ${esc(cur.name)} por:</b><div class="altrow">${c.map(({i})=>`<button type="button" data-alt="${esc(i.id)}" data-from="${esc(pid)}"><div class="ph"><img class="${picCls(i)}" src="${esc(pic(i))}" data-fb="${fb(i)}" referrerpolicy="no-referrer" alt=""></div><span>${esc(i.name)}</span></button>`).join("")}</div>`:`<b>Não há outra peça desse tipo no armário.</b>`)+`<button type="button" class="ghost" data-usebase="${esc(pid)}" style="margin-top:10px;width:100%">Ver mais looks com ${esc(cur.name)}</button>`;
   box.dataset.for=pid;box.hidden=false;
 }
@@ -1199,7 +1216,7 @@ function resetVP(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT
 document.addEventListener("focusout",()=>setTimeout(resetVP,80));
 window.visualViewport&&visualViewport.addEventListener("resize",()=>setTimeout(resetVP,80));
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-17h";
+const VER="2026-12-17i";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
