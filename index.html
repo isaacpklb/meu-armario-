@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Meu armário</title>
-<link rel="apple-touch-icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png" id="appIcon">
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<script>try{const i=localStorage.getItem("icone");if(i)document.getElementById("appIcon").href=i}catch(e){}</script>
 <link rel="icon" type="image/png" href="icon-512.png">
 <meta name="apple-mobile-web-app-title" content="Meu armário">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -39,8 +42,8 @@ p{margin:0}
 .top .stats span{background:#f1e2c4;color:#3b3020;padding:6px 13px;border-radius:999px;font-weight:700}
 .top #cfgBtn{margin-left:auto}
 .top .stats b{font-weight:800}
-nav{display:flex;gap:6px;order:3;margin:0;padding:6px max(12px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-bottom));background:var(--card);border-radius:26px 26px 0 0;box-shadow:0 -6px 24px rgba(74,55,32,.10)}
-nav button{flex:1;border:0;background:none;color:var(--soft);font:800 15px Nunito,sans-serif;padding:6px 4px;min-height:60px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+nav{display:flex;gap:6px;order:3;margin:0;padding:4px max(12px,env(safe-area-inset-left)) max(4px,calc(env(safe-area-inset-bottom) - 20px));background:var(--card);border-radius:26px 26px 0 0;box-shadow:0 -6px 24px rgba(74,55,32,.10)}
+nav button{flex:1;border:0;background:none;color:var(--soft);font:800 15px Nunito,sans-serif;padding:4px 4px;min-height:58px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
 nav button svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 nav button[aria-selected=true]{color:var(--greenInk);background:var(--greenSoft)}
 @media(min-width:900px){nav{order:0;align-self:center;margin:14px auto 0;border-radius:28px;padding:6px;box-shadow:var(--sh)}nav button{flex:none;flex-direction:row;gap:8px;font-size:15px;padding:0 26px;min-height:46px}}
@@ -332,8 +335,8 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
   <div class="row" style="justify-content:space-between"><h2 style="font-size:24px;margin:0">Configurações</h2><button class="ghost" id="cfgClose" type="button">Fechar</button></div>
   <div class="cfgq">
     <button class="alt" id="updBtn" type="button">Atualizar o app</button>
-    <label class="btn alt-l" for="coverIn">Foto de capa</label>
-    <button class="ghost" id="coverDel" type="button">Tirar capa</button>
+    <label class="btn alt-l" for="coverIn">Foto do ícone</label>
+    <button class="ghost" id="coverDel" type="button">Ícone padrão</button>
   </div>
   <input type="file" id="coverIn" accept="image/*" hidden>
   <p id="cfgMsg" style="font-size:14px;margin-top:10px"></p>
@@ -1136,11 +1139,12 @@ Se duas peças ficariam com o mesmo nome, diferencie pelo detalhe. Não invente 
 async function withBusy(b,label,fn){const old=b.innerHTML;b.disabled=true;b.classList.add("busy");b.innerHTML=`<span class="spin"></span>${label}`;try{return await fn()}finally{b.disabled=false;b.classList.remove("busy");b.innerHTML=old;b.classList.remove("flash");void b.offsetWidth;b.classList.add("flash")}}
 function busyWrap(id,label){const b=$(id),f=b.onclick;if(f)b.onclick=e=>withBusy(b,label,()=>f.call(b,e))}
 setTimeout(()=>{busyWrap("cfgSave","Testando…");busyWrap("nameBtn","Melhorando nomes…");busyWrap("gen","Montando…")},0);
-/* capa: foto guardada só no aparelho */
-function applyCover(){const c=LS("capa");const t=document.querySelector(".top");t.classList.toggle("cover",!!c);t.style.setProperty("--cover",c?`url("${c}")`:"none");$("coverDel").hidden=!c}
+/* foto do ícone: guardada só no aparelho, nunca vai pra internet */
+function squareIcon(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const n=Math.min(img.width,img.height),c=document.createElement("canvas");c.width=c.height=512;c.getContext("2d").drawImage(img,(img.width-n)/2,(img.height-n)/2,n,n,0,0,512,512);URL.revokeObjectURL(img.src);res(c.toDataURL("image/jpeg",.85))};img.onerror=rej;img.src=URL.createObjectURL(file)})}
+function applyCover(){const c=LS("icone");document.getElementById("appIcon").href=c||"icon.png";$("coverDel").hidden=!c;try{localStorage.removeItem("capa")}catch(e){}}
 $("coverIn").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
-  try{const d=await shrink(f,1000,.8);localStorage.setItem("capa",d);applyCover();toast("Capa colocada")}catch(err){toast("Não consegui usar essa foto")}};
-$("coverDel").onclick=()=>{try{localStorage.removeItem("capa")}catch(e){}applyCover();toast("Capa tirada")};
+  try{localStorage.setItem("icone",await squareIcon(f));applyCover();$("cfgMsg").textContent="Foto do ícone salva neste aparelho. Agora adicione o app de novo à tela inicial pelo Safari pra ela aparecer.";toast("Foto do ícone salva")}catch(err){toast("Não consegui usar essa foto")}};
+$("coverDel").onclick=()=>{try{localStorage.removeItem("icone")}catch(e){}applyCover();toast("Ícone padrão")};
 applyCover();
 $("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({items:state.items,saved:state.saved})],{type:"application/json"}));a.download="meu-armario-backup.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $("imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
@@ -1167,7 +1171,7 @@ function resetVP(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT
 document.addEventListener("focusout",()=>setTimeout(resetVP,80));
 window.visualViewport&&visualViewport.addEventListener("resize",()=>setTimeout(resetVP,80));
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-17e";
+const VER="2026-12-17f";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
