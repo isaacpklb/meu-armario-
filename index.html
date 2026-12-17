@@ -496,7 +496,8 @@ Quantidade por tipo: ${JSON.stringify(count)}
 Regras: só marcas de boa qualidade e boa reputação, vendidas no Brasil (ex.: Reserva, Aramis, Osklen, Richards, Foxton, Lacoste, Polo Ralph Lauren, Tommy Hilfiger, Levi's, Calvin Klein, Hugo Boss, New Balance, Adidas Originals, Nike, Vans, Converse, Veja, Asics, Onitsuka Tiger, Timberland, Clarks, Democrata, Casio, Seiko, Tissot, Ray-Ban, Oakley, New Era, Fossil, Herschel), escolhendo as que combinam com o estilo dela. Modelos reais e conhecidos, nada genérico. Não sugira o que ela já tem. ${genTxt()}
 Pra cada peça: n = nome começando SEMPRE pela peça (Tênis, Camisa, Polo, Calça, Jaqueta, Relógio, Boné, Óculos, Bolsa, Cinto...) + marca + modelo + cor, ex.: "Tênis New Balance 574 cinza", "Relógio Casio Vintage A168 prata"; t = tipo; m = marca; q = busca pra achar a foto do produto na loja; p = por que essa peça, 1 frase curta (o que ela abre no armário); k = números de 2 a 4 peças do armário que combinam com ela; f = faixa de preço em reais (ex.: "R$ 500 a 700").
 Responda JSON: {"perfil":"","falta":"","s":[{"n":"","t":"","m":"","q":"","p":"","k":[],"f":""}]}`;
-  const r=await gem([{text:prompt}],SUGSCHEMA,"low");
+  let r;try{r=await gem([{text:prompt}],SUGSCHEMA,"low")}catch(e){if(e?.code==="nokey"||e?.code==="rate_limited")throw e;r=await gem([{text:prompt}],null,"off")}
+  if(!Array.isArray(r.s)&&Array.isArray(r.sugestoes))r.s=r.sugestoes;
   const sug=(Array.isArray(r.s)?r.s:[]).filter(x=>x&&typeof x.n==="string").slice(0,8).map(x=>({n:fixName(x.n.slice(0,60),TYPES.some(t=>t[0]===x.t)?x.t:""),t:x.t,m:String(x.m||"").slice(0,30),q:String(x.q||x.n).slice(0,120),p:String(x.p||"").slice(0,200),f:String(x.f||"").slice(0,30),k:(Array.isArray(x.k)?x.k:[]).map(n=>items[+n-1]?.name).filter(Boolean).slice(0,4),img:""}));
   await Promise.all(sug.map(async x=>{try{const o=preRank(await findImages(x.q),{brand:x.m,model:"",type:x.t,cat:""}).filter(o=>o.sc>-3);if(o[0])x.img=o[0].t||o[0].u}catch(e){}}));
   return {perfil:String(r.perfil||"").slice(0,300),falta:String(r.falta||"").slice(0,200),sug,at:Date.now()};
@@ -753,8 +754,8 @@ renderSug(sugData);
 $("sugBtn").onclick=async()=>{
   if(!keys().g)return toast("Coloque a chave do Gemini nas configurações");
   const b=$("sugBtn");b.disabled=true;b.innerHTML='<span class="spin"></span>Analisando seu armário…';$("sugMsg").textContent="";
-  try{sugData=await suggest();try{localStorage.setItem("sugestoes",JSON.stringify(sugData))}catch(e){}renderSug(sugData);$("sugMsg").textContent="Toque de novo pra ver outras ideias."}
-  catch(e){$("sugMsg").textContent=e?.message&&!e.code?e.message:"Não consegui agora. Tente de novo."}
+  try{sugData=await suggest();if(!sugData.sug.length)throw {message:"A IA não mandou sugestões. Tente de novo."};try{localStorage.setItem("sugestoes",JSON.stringify(sugData))}catch(e){}renderSug(sugData);$("sugMsg").textContent="Toque de novo pra ver outras ideias."}
+  catch(e){$("sugMsg").textContent=e?.message&&!e.code?e.message:e?.code==="rate_limited"?"A IA está ocupada (limite grátis). Espere 1 minuto e tente de novo.":"Não consegui agora. Erro: "+(e?.code||"")+" "+String(e?.message||e||"").slice(0,160)}
   b.disabled=false;b.textContent="Sugerir peças novas";
 };
 $("sugList").addEventListener("click",async e=>{
@@ -1282,7 +1283,7 @@ function fitH(){
 }
 fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-17k";
+const VER="2026-12-17l";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
