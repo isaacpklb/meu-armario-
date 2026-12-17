@@ -136,14 +136,14 @@ button .spin{border-color:currentColor;border-right-color:transparent}
 .orrow{display:flex;align-items:center;gap:5px;margin-top:5px}.orrow>span{font-size:13px;font-weight:800;color:var(--soft);margin-right:1px}.orrow button{flex:none;width:40px;height:40px;min-height:0;padding:2px;border-radius:11px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}.orrow button img{width:100%;height:100%;object-fit:contain;border-radius:9px}.orhint{display:block;color:var(--soft);font-size:13px;margin-top:8px}
 .also{margin-top:12px;background:var(--greenSoft);border-radius:16px;padding:10px 12px}.also>b{display:block;color:var(--greenInk);font-size:15px;margin-bottom:4px}.alsorow>span{display:block;font-size:14px;font-weight:700;margin:6px 0 2px;opacity:.8}
 .sug h3{font-size:20px;margin:0 0 12px}.addTitle{font-size:20px;margin:0 0 12px}.sugTx{color:var(--soft);margin:0 0 12px;font-size:15px}
-#sugBtn{width:100%}
+#sugBtn,#perfSugBtn{width:100%}
 .sugProf{background:var(--greenSoft);color:var(--greenInk);border-radius:var(--r);padding:12px 14px;margin:4px 0 14px;font-size:15px}
-#sugList .sgc{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:10px;margin-bottom:12px}
-#sugList .sgc .ph{border-radius:14px;aspect-ratio:1;overflow:hidden;background:#fff}#sugList .sgc .ph img{width:100%;height:100%;object-fit:contain}
-#sugList .sgc b{display:block;font-size:17px;line-height:1.25}#sugList .sgc small{display:block;color:var(--soft);font-size:14px;margin-top:3px}
-#sugList .sgc .pr{display:inline-block;font-size:13px;font-weight:800;background:var(--sf);border-radius:999px;padding:2px 10px;margin-top:6px}
-#sugList .sgc .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}#sugList .sgc .row a,#sugList .sgc .row button{font-size:14px;min-height:38px;padding:6px 12px;border-radius:999px;text-decoration:none;display:inline-flex;align-items:center}
-#sugList .sgc .row a{background:var(--green);color:#fff;font-weight:800}
+.sugList .sgc{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:10px;margin-bottom:12px}
+.sugList .sgc .ph{border-radius:14px;aspect-ratio:1;overflow:hidden;background:#fff}.sugList .sgc .ph img{width:100%;height:100%;object-fit:contain}
+.sugList .sgc b{display:block;font-size:17px;line-height:1.25}.sugList .sgc small{display:block;color:var(--soft);font-size:14px;margin-top:3px}
+.sugList .sgc .pr{display:inline-block;font-size:13px;font-weight:800;background:var(--sf);border-radius:999px;padding:2px 10px;margin-top:6px}
+.sugList .sgc .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.sugList .sgc .row a,.sugList .sgc .row button{font-size:14px;min-height:38px;padding:6px 12px;border-radius:999px;text-decoration:none;display:inline-flex;align-items:center}
+.sugList .sgc .row a{background:var(--green);color:#fff;font-weight:800}
 #perfBtn{width:100%;margin-top:10px}
 .perfCard{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:14px;margin-top:12px}
 .perfCard>b{display:block}.perfCard small{display:block;color:var(--soft);font-size:14px}
@@ -271,7 +271,13 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
     <h3>Sugestões pro seu armário</h3>
     <button id="sugBtn" type="button">Sugerir peças novas</button>
     <p id="sugMsg" class="sugTx"></p>
-    <div id="sugList"></div>
+    <div id="sugList" class="sugList"></div>
+  </div>
+  <div class="sec sug">
+    <h3>Perfumes novos pra sua coleção</h3>
+    <button id="perfSugBtn" type="button">Sugerir perfumes novos</button>
+    <p id="perfSugMsg" class="sugTx"></p>
+    <div id="perfSugList" class="sugList"></div>
   </div>
 </section>
 
@@ -494,7 +500,7 @@ function shrink(file,m=640,qq=.78){return new Promise((res,rej)=>{const img=new 
 /* ---------- sugestões de peças novas ---------- */
 const SUGSCHEMA={type:"OBJECT",properties:{perfil:{type:"STRING"},falta:{type:"STRING"},s:{type:"ARRAY",items:{type:"OBJECT",properties:{n:{type:"STRING"},t:{type:"STRING",enum:TYPES.map(t=>t[0])},m:{type:"STRING"},q:{type:"STRING"},p:{type:"STRING"},k:{type:"ARRAY",items:{type:"INTEGER"}},f:{type:"STRING"}},required:["n","t","m","q","p"]}}},required:["perfil","s"]};
 async function suggest(){
-  const items=state.items.filter(ready);
+  const items=state.items.filter(i=>ready(i)&&i.cat!=="perf");
   if(items.length<3)throw {message:"Adicione pelo menos 3 peças pra eu entender seu estilo."};
   const list=items.map((i,k)=>[k+1,i.name,typeName(typeOf(i)),i.cat==="perf"?`família ${i.fam||"?"}, ${INT[i.inten]||""}, ${PT[i.ptime]||""}`:i.color,i.brand||"",i.style||"",(i.occ||[]).join("/")]);
   const perfs=items.filter(i=>i.cat==="perf");
@@ -503,7 +509,6 @@ async function suggest(){
 Quantidade por tipo: ${JSON.stringify(count)}
 1) Entenda o estilo e a imagem que a pessoa passa (marcas, cores, ocasiões). perfil = 1 ou 2 frases sobre isso.
 2) Veja o que mais falta: tipos com poucas peças, cores que não existem e que conversariam com o resto, ocasiões sem opção. falta = 1 frase.
-PERFUMES: a pessoa tem ${perfs.length} perfume(s)${perfs.length?`: ${perfs.map(i=>`${i.name} (${i.fam||"?"})`).join("; ")}`:""}. Veja quais famílias e situações faltam (ex.: nenhum cítrico ou aquático pro calor e academia, nenhum amadeirado ou especiado pra noite e frio, nenhum discreto pro trabalho) e inclua 1 ou 2 perfumes entre as sugestões (t = "perfume"), de marcas boas (ex.: Dior, Chanel, Giorgio Armani, Yves Saint Laurent, Prada, Versace, Jean Paul Gaultier, Montblanc, Azzaro, Hugo Boss, Paco Rabanne, Natura Essencial, O Boticário Malbec, Granado), no estilo dela. Pra perfume: n = "Perfume" + marca + nome + concentração; p = a família, as notas principais e o que ele cobre que falta; k = 2 peças de roupa que combinam com o clima dele.
 3) Sugira 6 peças novas que mais aumentam as combinações, variadas (calçado, parte de cima, de baixo, casaco, acessório como relógio, boné, bolsa, óculos, cinto), sempre na linha do estilo dela, mas trazendo algo um pouco diferente do que ela já tem.
 Regras: só marcas de boa qualidade e boa reputação, vendidas no Brasil (ex.: Reserva, Aramis, Osklen, Richards, Foxton, Lacoste, Polo Ralph Lauren, Tommy Hilfiger, Levi's, Calvin Klein, Hugo Boss, New Balance, Adidas Originals, Nike, Vans, Converse, Veja, Asics, Onitsuka Tiger, Timberland, Clarks, Democrata, Casio, Seiko, Tissot, Ray-Ban, Oakley, New Era, Fossil, Herschel), escolhendo as que combinam com o estilo dela. Modelos reais e conhecidos, nada genérico. Não sugira o que ela já tem. ${genTxt()}
 Pra cada peça: n = nome começando SEMPRE pela peça (Tênis, Camisa, Polo, Calça, Jaqueta, Relógio, Boné, Óculos, Bolsa, Cinto...) + marca + modelo + cor, ex.: "Tênis New Balance 574 cinza", "Relógio Casio Vintage A168 prata"; t = tipo; m = marca; q = busca pra achar a foto do produto na loja; p = por que essa peça, 1 frase curta (o que ela abre no armário); k = números de 2 a 4 peças do armário que combinam com ela; f = faixa de preço em reais (ex.: "R$ 500 a 700").
@@ -514,9 +519,27 @@ Responda JSON: {"perfil":"","falta":"","s":[{"n":"","t":"","m":"","q":"","p":"",
   await Promise.all(sug.map(async x=>{try{const o=preRank(await findImages(x.q),{brand:x.m,model:"",type:x.t,cat:""}).filter(o=>o.sc>-3);if(o[0])x.img=o[0].t||o[0].u}catch(e){}}));
   return {perfil:String(r.perfil||"").slice(0,300),falta:String(r.falta||"").slice(0,200),sug,at:Date.now()};
 }
-function renderSug(d){
-  if(!d||!d.sug?.length){$("sugList").innerHTML="";return}
-  $("sugList").innerHTML=`<div class="sugProf"><b>Seu estilo:</b> ${esc(d.perfil)}${d.falta?`<br><b>O que mais falta:</b> ${esc(d.falta)}`:""}</div>`+d.sug.map((x,k)=>`<div class="sgc"><div class="ph">${x.img?`<img src="${esc(x.img)}" referrerpolicy="no-referrer" alt="" loading="lazy" onerror="this.remove()">`:""}</div><div><b>${esc(x.n)}</b>${x.f?`<span class="pr">${esc(x.f)}</span>`:""}<small>${esc(x.p)}</small>${x.k.length?`<small>Combina com: ${esc(x.k.join(", "))}</small>`:""}<div class="row"><a href="https://www.google.com/search?tbm=shop&q=${encodeURIComponent(x.n)}" target="_blank" rel="noopener">Ver nas lojas</a><button type="button" class="alt" data-bought="${k}">Já comprei</button></div></div></div>`).join("");
+const PSUGSCHEMA={type:"OBJECT",properties:{perfil:{type:"STRING"},falta:{type:"STRING"},s:{type:"ARRAY",items:{type:"OBJECT",properties:{n:{type:"STRING"},m:{type:"STRING"},fam:{type:"STRING"},no:{type:"STRING"},q:{type:"STRING"},p:{type:"STRING"},k:{type:"ARRAY",items:{type:"INTEGER"}},f:{type:"STRING"}},required:["n","m","fam","q","p"]}}},required:["perfil","s"]};
+async function suggestPerf(){
+  const clothes=state.items.filter(i=>ready(i)&&i.cat!=="perf"),perfs=state.items.filter(i=>ready(i)&&i.cat==="perf");
+  const list=clothes.map((i,k)=>[k+1,i.name,i.color,i.style||"",(i.occ||[]).join("/")]);
+  const prompt=`Você é um especialista em perfumaria ${gen()==="f"?"feminina":gen()==="m"?"masculina":""} no Brasil.
+Perfumes que a pessoa já tem: ${perfs.length?JSON.stringify(perfs.map(i=>[i.name,i.fam||"?",i.notes||"",INT[i.inten]||"",PT[i.ptime]||""])):"nenhum"}.
+Roupas dela [n, nome, cor, estilo, ocasiões]: ${JSON.stringify(list)}
+1) perfil = 1 ou 2 frases sobre o estilo dela e o tipo de cheiro que combina com ele.
+2) falta = 1 frase com o que falta na coleção: famílias (cítrico, aquático, aromático, verde, floral, amadeirado, especiado, oriental, gourmand, couro) e situações sem perfume certo (academia, calor, trabalho, noite, frio, encontro, festa).
+3) Sugira 5 perfumes que cubram essas faltas, variados entre si, no estilo dela, sem repetir os que ela tem. Só marcas boas e originais vendidas no Brasil (ex.: Dior, Chanel, Giorgio Armani, Yves Saint Laurent, Prada, Versace, Jean Paul Gaultier, Montblanc, Azzaro, Hugo Boss, Paco Rabanne, Valentino, Tom Ford, Creed, Natura Essencial, O Boticário, Granado). Perfumes reais e conhecidos.
+Pra cada um: n = "Perfume" + marca + nome + concentração (ex.: "Perfume Dior Sauvage EDT"); m = marca; fam = família; no = 3 a 4 notas principais; q = busca pra achar a foto do frasco na loja; p = 1 frase: em que situação usar e o que ele cobre que falta; k = números de 2 a 3 roupas dela que combinam com ele; f = faixa de preço em reais (ex.: "R$ 400 a 600").
+Responda JSON: {"perfil":"","falta":"","s":[{"n":"","m":"","fam":"","no":"","q":"","p":"","k":[],"f":""}]}`;
+  let r;try{r=await gem([{text:prompt}],PSUGSCHEMA,"low")}catch(e){if(e?.code==="nokey"||e?.code==="rate_limited")throw e;r=await gem([{text:prompt}],null,"off")}
+  if(!Array.isArray(r.s)&&Array.isArray(r.sugestoes))r.s=r.sugestoes;
+  const sug=(Array.isArray(r.s)?r.s:[]).filter(x=>x&&typeof x.n==="string").slice(0,6).map(x=>({n:fixName(x.n.slice(0,60),"perfume"),t:"perfume",m:String(x.m||"").slice(0,30),fam:String(x.fam||"").toLowerCase().slice(0,20),no:String(x.no||"").slice(0,80),q:String(x.q||x.n).slice(0,120),p:String(x.p||"").slice(0,200),f:String(x.f||"").slice(0,30),k:(Array.isArray(x.k)?x.k:[]).map(n=>clothes[+n-1]?.name).filter(Boolean).slice(0,3),img:""}));
+  await Promise.all(sug.map(async x=>{try{const o=preRank(await findImages(x.q+" frasco"),{brand:x.m,model:"",type:"perfume",cat:""}).filter(o=>o.sc>-3);if(o[0])x.img=o[0].t||o[0].u}catch(e){}}));
+  return {perfil:String(r.perfil||"").slice(0,300),falta:String(r.falta||"").slice(0,200),sug,at:Date.now(),perf:1};
+}
+function renderSug(d,el=$("sugList")){
+  if(!d||!d.sug?.length){el.innerHTML="";return}
+  el.innerHTML=`<div class="sugProf"><b>${d.perf?"Seu perfil de perfume":"Seu estilo"}:</b> ${esc(d.perfil)}${d.falta?`<br><b>O que mais falta:</b> ${esc(d.falta)}`:""}</div>`+d.sug.map((x,k)=>`<div class="sgc"><div class="ph">${x.img?`<img src="${esc(x.img)}" referrerpolicy="no-referrer" alt="" loading="lazy" onerror="this.remove()">`:""}</div><div><b>${esc(x.n)}</b>${x.fam?`<small>${famChip(x)} ${esc(x.no||"")}</small>`:""}${x.f?`<span class="pr">${esc(x.f)}</span>`:""}<small>${esc(x.p)}</small>${x.k.length?`<small>Combina com: ${esc(x.k.join(", "))}</small>`:""}<div class="row"><a href="https://www.google.com/search?tbm=shop&q=${encodeURIComponent(x.n)}" target="_blank" rel="noopener">Ver nas lojas</a><button type="button" class="alt" data-bought="${k}">Já comprei</button></div></div></div>`).join("");
 }
 let sugData=null;try{sugData=JSON.parse(LS("sugestoes")||"null")}catch(e){}
 function toast(t){const el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>el.hidden=true,2400)}
@@ -768,20 +791,25 @@ function renderRecent(){
   patch($("recent"),list.map(i=>[i.id,`<div class="rec">${card(i)}${i.opts?.length>1?`<div class="opts">${i.opts.slice(0,4).map((o,k)=>`<button type="button" data-pk="${esc(i.id)}" data-k="${k}" aria-pressed="${!i.useOrig&&o.u===i.img}" aria-label="Usar foto ${k+1}"><img alt="" src="${esc(o.t||o.u)}" referrerpolicy="no-referrer"></button>`).join("")}</div>`:""}</div>`]));
 }
 async function choose(id,k){const it=state.items.find(i=>i.id===id);const o=it?.opts?.[k];if(!o)return;await putItem({...it,img:o.u,thumb:o.t,web:1,useOrig:false,pick:0});refresh();if(!$("sheet").hidden&&sh===id)openSheet(id)}
-renderSug(sugData);
-$("sugBtn").onclick=async()=>{
-  if(!keys().g)return toast("Coloque a chave do Gemini nas configurações");
-  const b=$("sugBtn");b.disabled=true;b.innerHTML='<span class="spin"></span>Analisando seu armário…';$("sugMsg").textContent="";
-  try{sugData=await suggest();if(!sugData.sug.length)throw {message:"A IA não mandou sugestões. Tente de novo."};try{localStorage.setItem("sugestoes",JSON.stringify(sugData))}catch(e){}renderSug(sugData);$("sugMsg").textContent="Toque de novo pra ver outras ideias."}
-  catch(e){$("sugMsg").textContent=e?.message&&!e.code?e.message:e?.code==="rate_limited"?"A IA está ocupada (limite grátis). Espere 1 minuto e tente de novo.":"Não consegui agora. Erro: "+(e?.code||"")+" "+String(e?.message||e||"").slice(0,160)}
-  b.disabled=false;b.textContent="Sugerir peças novas";
-};
-$("sugList").addEventListener("click",async e=>{
-  const bt=e.target.closest("[data-bought]");if(!bt||!sugData)return;const x=sugData.sug[+bt.dataset.bought];if(!x)return;
-  const id=uid();recent.unshift(id);
-  await putItem({id,name:x.n,type:"",cat:"",color:"",warm:2,occ:[],img:svg("top","#d9d4c8"),textOnly:1,hint:x.n,at:Date.now(),status:"pending"});
-  refresh();classify(id,x.n);bt.disabled=true;bt.textContent="Adicionada";toast("Adicionando ao armário…");
-});
+let perfSug=null;try{perfSug=JSON.parse(LS("sugPerf")||"null")}catch(e){}
+renderSug(sugData);renderSug(perfSug,$("perfSugList"));
+function wireSug(btnId,msgId,listId,label,fn,key,get,set){
+  $(btnId).onclick=async()=>{
+    if(!keys().g)return toast("Coloque a chave do Gemini nas configurações");
+    const b=$(btnId);b.disabled=true;b.innerHTML='<span class="spin"></span>Analisando…';$(msgId).textContent="";
+    try{const d=await fn();if(!d.sug.length)throw {message:"A IA não mandou sugestões. Tente de novo."};set(d);try{localStorage.setItem(key,JSON.stringify(d))}catch(e){}renderSug(d,$(listId));$(msgId).textContent="Toque de novo pra ver outras ideias."}
+    catch(e){$(msgId).textContent=e?.message&&!e.code?e.message:e?.code==="rate_limited"?"A IA está ocupada (limite grátis). Espere 1 minuto e tente de novo.":"Não consegui agora. Erro: "+(e?.code||"")+" "+String(e?.message||e||"").slice(0,160)}
+    b.disabled=false;b.textContent=label;
+  };
+  $(listId).addEventListener("click",async e=>{
+    const bt=e.target.closest("[data-bought]");const d=get();if(!bt||!d)return;const x=d.sug[+bt.dataset.bought];if(!x)return;
+    const id=uid();recent.unshift(id);
+    await putItem({id,name:x.n,type:"",cat:"",color:"",warm:2,occ:[],img:svg(x.t==="perfume"?"perf":"top","#d9d4c8"),textOnly:1,hint:x.n,at:Date.now(),status:"pending"});
+    refresh();classify(id,x.n);bt.disabled=true;bt.textContent="Adicionada";toast("Adicionando ao armário…");
+  });
+}
+wireSug("sugBtn","sugMsg","sugList","Sugerir peças novas",suggest,"sugestoes",()=>sugData,d=>sugData=d);
+wireSug("perfSugBtn","perfSugMsg","perfSugList","Sugerir perfumes novos",suggestPerf,"sugPerf",()=>perfSug,d=>perfSug=d);
 $("txtAdd").onsubmit=async e=>{
   e.preventDefault();const q=$("txtIn").value.trim();if(!q)return;
   if(!keys().g)return toast("Coloque a chave do Gemini nas configurações");
@@ -1049,6 +1077,7 @@ function groupLooks(cands,t,cond,occ){
     if(o.parts.some(p=>p.cat==="perf"))return;
     const r=perfs.map(i=>({i,s:perfScore(i,occ,t,cond,o.parts).s-(usedP[i.id]||0)*1.8})).sort((a,b)=>b.s-a.s);
     o.parts=[...o.parts,r[0].i];usedP[r[0].i.id]=(usedP[r[0].i.id]||0)+1;
+    const w=perfScore(r[0].i,occ,t,cond,o.parts).why;o.p=[o.p,`Perfume: ${r[0].i.name.replace(/^Perfume /,"")}${w?", "+w:""}.`].filter(Boolean).join(" ");
     r.slice(1,3).forEach(x=>addAlt(o.alts,r[0].i,x.i));
   });
   /* outras peças que também ficam boas em cada look */
@@ -1178,6 +1207,7 @@ function wireSave(root){root.querySelectorAll("[data-sv]").forEach(b=>b.onclick=
 function needMore(){$("looks").innerHTML=`<div class="empty" style="grid-column:1/-1"><b>Faltam peças</b>Pra montar um look preciso de pelo menos uma parte de cima e uma de baixo, ou um vestido.<div class="row" style="justify-content:center;margin-top:14px"><button data-go>Adicionar roupas</button><button class="alt" data-demo>Ver com exemplos</button></div></div>`;$("looks").querySelector("[data-go]").onclick=()=>show("add");$("looks").querySelector("[data-demo]").onclick=async()=>{await loadDemo();$("gen").click()}}
 let lastCtx="";
 function showLooks(list,msg){
+  if(list.length&&!state.items.some(i=>i.cat==="perf"&&ready(i)))msg=(msg?msg+" ":"")+"Cadastre seus perfumes (foto do frasco) que eu coloco um em cada look.";
   $("genMsg").textContent=msg;
   $("looks").innerHTML=list.map((o,i)=>lookCard("g"+i,o.parts,o.t||`Look ${i+1}`,o.p||"",saveBtn("g"+i),o.sc,null,o.hero,o.alts)).join("");
   wireSave($("looks"));
@@ -1350,7 +1380,7 @@ function fitH(){
 }
 fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-17w";
+const VER="2026-12-17x";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
