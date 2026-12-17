@@ -104,6 +104,20 @@ label.chip:focus-within{outline:2.5px solid var(--green);outline-offset:2px}
 .look .swap{color:var(--greenInk);background:var(--greenSoft);padding:8px 12px;border-radius:14px}
 .look .sc{font-size:13px;font-weight:800;background:#f1e2c4;color:#3b3020;padding:2px 9px;border-radius:999px;vertical-align:2px;margin-left:4px}
 .ask{display:flex;gap:8px;margin-top:12px}
+.cfgq{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.cfgq #updBtn{grid-column:1/-1}
+.alt-l{display:inline-flex;align-items:center;justify-content:center;background:var(--sf);color:var(--ink)}
+.fold{margin-top:14px;background:var(--card);border-radius:20px;padding:4px 16px;box-shadow:var(--sh)}
+.fold[open]{padding-bottom:16px}
+.fold summary{list-style:none;cursor:pointer;font-weight:800;font-size:17px;padding:14px 0;display:flex;align-items:center;gap:8px}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary::after{content:"›";margin-left:auto;font-size:24px;line-height:1;transition:transform .2s;color:var(--soft)}
+.fold[open] summary::after{transform:rotate(90deg)}
+#keysState{font-size:13px;font-weight:800;padding:2px 10px;border-radius:999px;background:var(--greenSoft);color:var(--greenInk)}
+#keysState.off{background:#f6dcd6;color:#8a2a1c}
+.lookbar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.lookbar button{background:var(--green);color:#fff;min-height:56px;font-size:17px;padding:10px 12px}
+.lookbar button.on{background:var(--greenInk)}
 .top.cover{background:linear-gradient(180deg,rgba(16,60,71,.35) 0%,rgba(16,60,71,.55) 55%,rgba(16,60,71,.92) 100%),var(--cover) center 62%/cover no-repeat!important;padding-top:calc(130px + env(safe-area-inset-top));padding-bottom:16px}
 .top.cover h1{text-shadow:0 2px 10px rgba(0,0,0,.45)}
 button,.btn,label.chip,.card,figure{transition:transform .08s ease,filter .08s ease,background-color .15s}
@@ -124,7 +138,7 @@ button .spin{border-color:currentColor;border-right-color:transparent}
 .altrow button{flex:none;width:112px;background:var(--card);color:var(--ink);padding:6px;border-radius:16px;min-height:0;font-size:13px;font-weight:700;text-align:left;box-shadow:var(--sh)}
 .altrow .ph{border-radius:12px}
 .altrow span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 2px 0}
-#baseBox{margin-top:14px}
+#baseBox{margin-top:12px}#baseBox:empty{display:none}
 .base{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:22px;padding:10px 12px;box-shadow:var(--sh)}
 .base .ph{width:68px;flex:none;border-radius:14px}
 .base>div:nth-child(2){flex:1;display:flex;flex-direction:column;min-width:0}
@@ -255,11 +269,12 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
       <p id="wxMsg" style="font-size:13px;color:var(--soft);margin-top:6px"></p>
     </div>
   </div>
-  <div id="baseBox"></div>
-  <div class="row" style="margin-top:14px">
+  <div class="lookbar">
     <button id="gen" type="button">Montar looks</button>
-    <span id="genMsg" style="color:var(--soft);font-size:14px"></span>
+    <button id="basePickBtn" type="button">Peça como base</button>
   </div>
+  <div id="baseBox"></div>
+  <p id="genMsg" style="color:var(--soft);font-size:14px;margin-top:8px"></p>
   <form class="ask" id="askForm" hidden>
     <input id="askIn" placeholder="Ou peça ao estilista: ex. jantar romântico" aria-label="Pedido para o estilista">
     <button class="alt" type="submit" id="askBtn">Pedir</button>
@@ -314,27 +329,31 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
   </div>
 </div></div>
 <div class="sheet" id="cfg" hidden><div>
-  <h2 style="font-size:24px">Configurações</h2>
-  <p style="color:var(--soft);font-size:14px">As chaves ficam salvas só neste navegador. As duas são gratuitas.</p>
-  <span class="lbl">Foto de capa</span>
-  <div class="row"><label class="btn" for="coverIn" style="display:inline-flex;align-items:center">Escolher foto de capa</label><button class="ghost" id="coverDel" type="button">Tirar capa</button></div>
+  <div class="row" style="justify-content:space-between"><h2 style="font-size:24px;margin:0">Configurações</h2><button class="ghost" id="cfgClose" type="button">Fechar</button></div>
+  <div class="cfgq">
+    <button class="alt" id="updBtn" type="button">Atualizar o app</button>
+    <label class="btn alt-l" for="coverIn">Foto de capa</label>
+    <button class="ghost" id="coverDel" type="button">Tirar capa</button>
+  </div>
   <input type="file" id="coverIn" accept="image/*" hidden>
-  <p style="font-size:13px;color:var(--soft);margin-top:6px">Fica guardada só neste aparelho. Não vai pra internet nem pro GitHub.</p>
-  <span class="lbl">Roupas do armário</span>
-  <div class="chips" id="genPick"></div>
-  <p style="font-size:13px;color:var(--soft);margin-top:6px">A busca de fotos traz só peças desse tipo.</p>
-  <span class="lbl">Chave do Gemini (reconhece a peça)</span>
-  <input id="kG" autocomplete="off" placeholder="Cole a chave aqui">
-  <p style="font-size:13px;color:var(--soft);margin-top:6px">Crie em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, entrando com sua conta Google. Não pede cartão.</p>
-  <span class="lbl">Chave do Serper (busca a foto da loja)</span>
-  <input id="kS" autocomplete="off" placeholder="Cole a chave aqui">
-  <p style="font-size:13px;color:var(--soft);margin-top:6px">Crie em <a href="https://serper.dev" target="_blank" rel="noopener">serper.dev</a> (2.500 buscas grátis, sem cartão). Em "API Key", copie a chave.</p>
-  <p id="cfgMsg" style="font-size:14px;margin-top:12px"></p>
-  <div class="row" style="margin-top:14px"><button id="cfgSave">Salvar e testar</button><button class="ghost" id="cfgClose" style="margin-left:auto">Fechar</button></div>
-  <span class="lbl" style="margin-top:26px">Backup do armário</span>
-  <p style="font-size:13px;color:var(--soft)">Pra passar o armário pra outro aparelho: exporte aqui e importe lá.</p>
-  <div class="row" style="margin-top:8px"><button class="alt" id="exp">Exportar arquivo</button><label class="btn" for="imp" style="display:inline-flex;align-items:center;background:var(--sf);color:var(--ink)">Importar arquivo</label><input type="file" id="imp" accept="application/json,.json" hidden></div>
-  <div class="row" style="margin-top:14px"><button class="alt" id="nameBtn" type="button">Melhorar nomes das peças</button><button class="alt" id="updBtn" type="button">Atualizar o app</button><span id="verLbl" style="color:var(--soft);font-size:14px"></span></div>
+  <p id="cfgMsg" style="font-size:14px;margin-top:10px"></p>
+  <details class="fold"><summary>Mais opções</summary>
+    <span class="lbl">Roupas do armário</span>
+    <div class="chips" id="genPick"></div>
+    <div class="row" style="margin-top:14px"><button class="alt" id="nameBtn" type="button">Melhorar nomes das peças</button></div>
+    <span class="lbl">Backup do armário</span>
+    <div class="row" style="margin-top:8px"><button class="alt" id="exp">Exportar arquivo</button><label class="btn" for="imp" style="display:inline-flex;align-items:center;background:var(--sf);color:var(--ink)">Importar arquivo</label><input type="file" id="imp" accept="application/json,.json" hidden></div>
+    <p id="verLbl" style="color:var(--soft);font-size:13px;margin-top:14px"></p>
+  </details>
+  <details class="fold" id="keysFold"><summary>Chaves da IA <span id="keysState"></span></summary>
+    <span class="lbl">Gemini (reconhece a peça)</span>
+    <input id="kG" autocomplete="off" placeholder="Cole a chave aqui">
+    <p style="font-size:13px;color:var(--soft);margin-top:6px">Crie em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, entrando com sua conta Google. Não pede cartão.</p>
+    <span class="lbl">Serper (busca a foto da loja)</span>
+    <input id="kS" autocomplete="off" placeholder="Cole a chave aqui">
+    <p style="font-size:13px;color:var(--soft);margin-top:6px">Crie em <a href="https://serper.dev" target="_blank" rel="noopener">serper.dev</a> (2.500 buscas grátis, sem cartão). Em "API Key", copie a chave.</p>
+    <div class="row" style="margin-top:14px"><button id="cfgSave">Salvar e testar</button></div>
+  </details>
 </div></div>
 <div class="sheet" id="dlg" hidden><div style="max-width:380px"><p id="dlgTxt" style="margin-bottom:16px"></p><div class="row"><button id="dlgOk">Sim</button><button class="alt" id="dlgNo">Cancelar</button></div></div></div>
 <div class="toast" id="toast" hidden></div>
@@ -974,12 +993,14 @@ let baseId="";
 const baseItem=()=>baseId&&state.items.find(i=>i.id===baseId&&ready(i))||null;
 function renderBase(){
   const b=baseItem();
-  $("baseBox").innerHTML=b?`<div class="base"><div class="ph"><img class="${picCls(b)}" src="${esc(pic(b))}" data-fb="${fb(b)}" referrerpolicy="no-referrer" alt=""></div><div><small>Looks em volta de</small><b>${esc(b.name)}</b></div><button type="button" class="ghost" data-bclr>Tirar</button></div>`:`<button type="button" class="alt" data-bpick style="width:100%">Usar uma peça como base</button>`;
+  $("baseBox").innerHTML=b?`<div class="base"><div class="ph"><img class="${picCls(b)}" src="${esc(pic(b))}" data-fb="${fb(b)}" referrerpolicy="no-referrer" alt=""></div><div><small>Looks em volta de</small><b>${esc(b.name)}</b></div><button type="button" class="ghost" data-bclr>Tirar</button></div>`:"";$("basePickBtn").textContent=b?"Trocar peça base":"Peça como base";$("basePickBtn").classList.toggle("on",!!b);
 }
 function setBase(id){baseId=id||"";lastAI=[];renderBase();$("looks").innerHTML="";if(baseId)$("gen").click()}
-$("baseBox").addEventListener("click",e=>{if(e.target.closest("[data-bclr]"))return setBase("");if(e.target.closest("[data-bpick]")){
+$("basePickBtn").onclick=()=>openPick();
+function openPick(){{
   const list=state.items.filter(i=>ready(i)&&i.cat!=="acc");if(!list.length)return toast("Adicione roupas primeiro");
-  $("pickGrid").innerHTML=order.flatMap(c=>list.filter(i=>i.cat===c)).map(card).join("");$("pick").hidden=false}});
+  $("pickGrid").innerHTML=order.flatMap(c=>list.filter(i=>i.cat===c)).map(card).join("");$("pick").hidden=false}}
+$("baseBox").addEventListener("click",e=>{if(e.target.closest("[data-bclr]"))setBase("")});
 $("pickGrid").addEventListener("click",e=>{const c=e.target.closest("[data-i]");if(!c)return;$("pick").hidden=true;setBase(c.dataset.i)});
 $("pickClose").onclick=()=>$("pick").hidden=true;
 {const el=$("pick");let down=null;el.addEventListener("pointerdown",e=>down=e.target);el.addEventListener("click",e=>{if(e.target===el&&down===el)el.hidden=true})}
@@ -1085,7 +1106,7 @@ async function loadDemo(){
 }
 
 /* ---------- configurações e backup ---------- */
-function openCfg(){$("genPick").innerHTML=GEN.map(([v,l])=>`<label class="chip"><input type="radio" name="gen" value="${v}"${gen()===v?" checked":""}>${l}</label>`).join("");$("genPick").onchange=e=>{try{localStorage.setItem("genero",e.target.value)}catch(x){}const l=e.target.closest("label");l&&(l.classList.remove("flash"),void l.offsetWidth,l.classList.add("flash"));$("cfgMsg").textContent="Salvo: a busca agora traz roupas "+GEN.find(g=>g[0]===e.target.value)[1].toLowerCase()+".";toast("Salvo")};const k=keys();$("kG").value=k.g;$("kS").value=k.s;$("cfgMsg").textContent="";$("cfg").hidden=false}
+function openCfg(){{const k=keys(),ok=k.g&&k.s;$("keysState").textContent=ok?"configuradas":"faltando";$("keysState").classList.toggle("off",!ok);$("keysFold").open=!ok;$("cfgMsg").textContent=""}$("genPick").innerHTML=GEN.map(([v,l])=>`<label class="chip"><input type="radio" name="gen" value="${v}"${gen()===v?" checked":""}>${l}</label>`).join("");$("genPick").onchange=e=>{try{localStorage.setItem("genero",e.target.value)}catch(x){}const l=e.target.closest("label");l&&(l.classList.remove("flash"),void l.offsetWidth,l.classList.add("flash"));$("cfgMsg").textContent="Salvo: a busca agora traz roupas "+GEN.find(g=>g[0]===e.target.value)[1].toLowerCase()+".";toast("Salvo")};const k=keys();$("kG").value=k.g;$("kS").value=k.s;$("cfgMsg").textContent="";$("cfg").hidden=false}
 $("cfgBtn").onclick=openCfg;
 $("cfgClose").onclick=()=>$("cfg").hidden=true;
 $("cfgSave").onclick=async()=>{
@@ -1146,7 +1167,7 @@ function resetVP(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT
 document.addEventListener("focusout",()=>setTimeout(resetVP,80));
 window.visualViewport&&visualViewport.addEventListener("resize",()=>setTimeout(resetVP,80));
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-17d";
+const VER="2026-12-17e";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
