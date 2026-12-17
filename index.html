@@ -990,13 +990,6 @@ function groupLooks(cands,t,cond,occ){
   };
   const rest=[];
   cands.forEach(o=>{const n=out.length;const before=rest.length;tryAdd(o);if(out.length===n&&rest.length===before)rest.push(o)});
-  /* armário pequeno: completa até 5 com looks que trocam pelo menos 1 peça */
-  for(const o of rest){
-    if(out.length>=WANT)break;
-    if(out.some(g=>!diffOf(o,g).length&&!diffOf(g,o).length))continue;
-    out.forEach(g=>{const d=diffOf(o,g);if(d.length===1){const from=g.parts.find(q=>q.cat===d[0].cat);if(from&&g.alts[from.id])g.alts[from.id]=g.alts[from.id].filter(i=>i.id!==d[0].id)}});
-    o.alts={};out.push(o);
-  }
   const usedAcc={};out.forEach(o=>{o.parts.filter(p=>p.cat==="acc").forEach(p=>usedAcc[p.id]=(usedAcc[p.id]||0)+1)});
   out.forEach(o=>{o.parts=addAcc(o.parts,t,cond,occ,usedAcc)});
   /* outras peças que também ficam boas em cada look */
@@ -1136,7 +1129,7 @@ const withRules=(ai,occ,t,cond)=>{const mk=o=>({parts:o.parts,hero:heroOf(o.part
   return [...ai,...strict,...relax]};
 function showGrouped(ai,occ,t,cond){
   const list=groupLooks(withRules(ai,occ,t,cond),t,cond,occ);if(!list.length)return false;
-  showLooks(list,(list.length<WANT?`Com as peças que você tem agora deu pra montar ${list.length} look${list.length>1?"s":""}. Adicionando mais roupas eu monto 5 ou mais. `:"")+"Toque numa peça pra trocar.");
+  showLooks(list,(list.length<WANT?`Com as peças de agora deu ${list.length} look${list.length>1?"s":""} bem diferente${list.length>1?"s":""}; as trocas de uma peça estão no "ou". Com mais roupas eu monto 5 ou mais. `:"")+"Toque numa peça pra trocar.");
   return true;
 }
 $("gen").onclick=async()=>{
@@ -1296,7 +1289,7 @@ function fitH(){
 }
 fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-17q";
+const VER="2026-12-17r";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
