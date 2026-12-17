@@ -24,8 +24,9 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 input,select,textarea{font-size:max(16px,1em)!important}
-html{background:linear-gradient(#103c47 50%,var(--card) 50%)}
-body{position:fixed;inset:0;height:auto!important;width:100%}
+html{background:linear-gradient(#103c47 50%,var(--card) 50%);height:100%;overflow:hidden}
+body{height:100%!important;overflow:hidden;background:linear-gradient(#103c47 50%,var(--bg) 50%)!important}
+main{background:var(--bg)}
 .top{background:#103c47!important;box-shadow:none;border:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
 h1{white-space:nowrap;font-size:25px;font-weight:800;margin:0;letter-spacing:-.01em}
@@ -38,8 +39,8 @@ p{margin:0}
 .top .stats span{background:#f1e2c4;color:#3b3020;padding:6px 13px;border-radius:999px;font-weight:700}
 .top #cfgBtn{margin-left:auto}
 .top .stats b{font-weight:800}
-nav{display:flex;gap:6px;order:3;margin:0;padding:8px max(12px,env(safe-area-inset-left)) max(4px,calc(env(safe-area-inset-bottom) - 22px));background:var(--card);border-radius:26px 26px 0 0;box-shadow:0 -6px 24px rgba(74,55,32,.10)}
-nav button{flex:1;border:0;background:none;color:var(--soft);font:800 15px Nunito,sans-serif;padding:8px 4px;min-height:64px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+nav{display:flex;gap:6px;order:3;margin:0;padding:6px max(12px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-bottom));background:var(--card);border-radius:26px 26px 0 0;box-shadow:0 -6px 24px rgba(74,55,32,.10)}
+nav button{flex:1;border:0;background:none;color:var(--soft);font:800 15px Nunito,sans-serif;padding:6px 4px;min-height:60px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
 nav button svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 nav button[aria-selected=true]{color:var(--greenInk);background:var(--greenSoft)}
 @media(min-width:900px){nav{order:0;align-self:center;margin:14px auto 0;border-radius:28px;padding:6px;box-shadow:var(--sh)}nav button{flex:none;flex-direction:row;gap:8px;font-size:15px;padding:0 26px;min-height:46px}}
@@ -174,7 +175,7 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
 <div class="top">
   <h1>Meu armário</h1>
   <div class="stats"><span><b id="nPieces">0</b> peças</span><span><b id="nLooks">0</b> looks possíveis</span><span id="sync" hidden>Salvo neste aparelho.</span></div>
-  <button id="cfgBtn" aria-label="Configurações" style="background:rgba(255,255,255,.14);min-height:40px;width:40px;padding:0;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
+  <button id="cfgBtn" aria-label="Configurações" style="background:#1d5562;min-height:42px;width:42px;padding:0;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
 </div>
 
 <nav role="tablist">
@@ -1035,12 +1036,14 @@ load().then(()=>{keyUI();
 }
 </script>
 <script>
+let lastScroll=0;document.querySelector("main").addEventListener("scroll",()=>lastScroll=Date.now(),{passive:true});
+document.addEventListener("click",e=>{if(Date.now()-lastScroll<180&&e.target.closest&&e.target.closest("main")&&!e.target.closest("input,label")){e.stopPropagation();e.preventDefault()}},true);
 /* teclado do iPhone: quando fecha, devolve a tela pro lugar */
 function resetVP(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0}
 document.addEventListener("focusout",()=>setTimeout(resetVP,80));
 window.visualViewport&&visualViewport.addEventListener("resize",()=>setTimeout(resetVP,80));
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-16p";
+const VER="2026-12-17a";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
