@@ -104,6 +104,8 @@ label.chip:focus-within{outline:2.5px solid var(--green);outline-offset:2px}
 .look .swap{color:var(--greenInk);background:var(--greenSoft);padding:8px 12px;border-radius:14px}
 .look .sc{font-size:13px;font-weight:800;background:#f1e2c4;color:#3b3020;padding:2px 9px;border-radius:999px;vertical-align:2px;margin-left:4px}
 .ask{display:flex;gap:8px;margin-top:12px}
+.top.cover{background:linear-gradient(180deg,rgba(16,60,71,.35) 0%,rgba(16,60,71,.55) 55%,rgba(16,60,71,.92) 100%),var(--cover) center 62%/cover no-repeat!important;padding-top:calc(130px + env(safe-area-inset-top));padding-bottom:16px}
+.top.cover h1{text-shadow:0 2px 10px rgba(0,0,0,.45)}
 button,.btn,label.chip,.card,figure{transition:transform .08s ease,filter .08s ease,background-color .15s}
 button:active,.btn:active,label.chip:active,.card:active,#looks figure:active{transform:scale(.95);filter:brightness(.9)}
 label.chip:has(input:checked){transform:none}
@@ -314,6 +316,10 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
 <div class="sheet" id="cfg" hidden><div>
   <h2 style="font-size:24px">Configurações</h2>
   <p style="color:var(--soft);font-size:14px">As chaves ficam salvas só neste navegador. As duas são gratuitas.</p>
+  <span class="lbl">Foto de capa</span>
+  <div class="row"><label class="btn" for="coverIn" style="display:inline-flex;align-items:center">Escolher foto de capa</label><button class="ghost" id="coverDel" type="button">Tirar capa</button></div>
+  <input type="file" id="coverIn" accept="image/*" hidden>
+  <p style="font-size:13px;color:var(--soft);margin-top:6px">Fica guardada só neste aparelho. Não vai pra internet nem pro GitHub.</p>
   <span class="lbl">Roupas do armário</span>
   <div class="chips" id="genPick"></div>
   <p style="font-size:13px;color:var(--soft);margin-top:6px">A busca de fotos traz só peças desse tipo.</p>
@@ -1109,6 +1115,12 @@ Se duas peças ficariam com o mesmo nome, diferencie pelo detalhe. Não invente 
 async function withBusy(b,label,fn){const old=b.innerHTML;b.disabled=true;b.classList.add("busy");b.innerHTML=`<span class="spin"></span>${label}`;try{return await fn()}finally{b.disabled=false;b.classList.remove("busy");b.innerHTML=old;b.classList.remove("flash");void b.offsetWidth;b.classList.add("flash")}}
 function busyWrap(id,label){const b=$(id),f=b.onclick;if(f)b.onclick=e=>withBusy(b,label,()=>f.call(b,e))}
 setTimeout(()=>{busyWrap("cfgSave","Testando…");busyWrap("nameBtn","Melhorando nomes…");busyWrap("gen","Montando…")},0);
+/* capa: foto guardada só no aparelho */
+function applyCover(){const c=LS("capa");const t=document.querySelector(".top");t.classList.toggle("cover",!!c);t.style.setProperty("--cover",c?`url("${c}")`:"none");$("coverDel").hidden=!c}
+$("coverIn").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const d=await shrink(f,1000,.8);localStorage.setItem("capa",d);applyCover();toast("Capa colocada")}catch(err){toast("Não consegui usar essa foto")}};
+$("coverDel").onclick=()=>{try{localStorage.removeItem("capa")}catch(e){}applyCover();toast("Capa tirada")};
+applyCover();
 $("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({items:state.items,saved:state.saved})],{type:"application/json"}));a.download="meu-armario-backup.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $("imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
   try{const d=JSON.parse(await f.text());const have=new Set(state.items.map(i=>i.id)),haveS=new Set(state.saved.map(l=>l.id));let n=0;
@@ -1134,7 +1146,7 @@ function resetVP(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT
 document.addEventListener("focusout",()=>setTimeout(resetVP,80));
 window.visualViewport&&visualViewport.addEventListener("resize",()=>setTimeout(resetVP,80));
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-17c";
+const VER="2026-12-17d";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
