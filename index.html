@@ -174,6 +174,8 @@ button .spin{border-color:currentColor;border-right-color:transparent}
 .note{background:var(--greenSoft);color:var(--greenInk);border-radius:18px;padding:12px 16px;font-size:14px;font-weight:600;margin-bottom:16px}
 .note button{margin-top:8px}
 html{touch-action:manipulation}
+@media (display-mode:standalone){html,body{height:100vh!important}}
+#vhp{position:fixed;left:0;top:0;width:1px;height:100lvh;visibility:hidden;pointer-events:none}
 button,label,.card{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
 .rec{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:10px}
@@ -1160,7 +1162,7 @@ async function loadDemo(){
 }
 
 /* ---------- configurações e backup ---------- */
-function openCfg(){{const k=keys(),ok=k.g&&k.s;$("keysState").textContent=ok?"configuradas":"faltando";$("keysState").classList.toggle("off",!ok);$("keysFold").open=!ok;$("cfgMsg").textContent=""}$("genPick").innerHTML=GEN.map(([v,l])=>`<label class="chip"><input type="radio" name="gen" value="${v}"${gen()===v?" checked":""}>${l}</label>`).join("");$("genPick").onchange=e=>{try{localStorage.setItem("genero",e.target.value)}catch(x){}const l=e.target.closest("label");l&&(l.classList.remove("flash"),void l.offsetWidth,l.classList.add("flash"));$("cfgMsg").textContent="Salvo: a busca agora traz roupas "+GEN.find(g=>g[0]===e.target.value)[1].toLowerCase()+".";toast("Salvo")};const k=keys();$("kG").value=k.g;$("kS").value=k.s;$("cfgMsg").textContent="";$("cfg").hidden=false}
+function openCfg(){fitH();$("verLbl").textContent="Versão "+VER+($("verLbl").dataset.dbg||"");{const k=keys(),ok=k.g&&k.s;$("keysState").textContent=ok?"configuradas":"faltando";$("keysState").classList.toggle("off",!ok);$("keysFold").open=!ok;$("cfgMsg").textContent=""}$("genPick").innerHTML=GEN.map(([v,l])=>`<label class="chip"><input type="radio" name="gen" value="${v}"${gen()===v?" checked":""}>${l}</label>`).join("");$("genPick").onchange=e=>{try{localStorage.setItem("genero",e.target.value)}catch(x){}const l=e.target.closest("label");l&&(l.classList.remove("flash"),void l.offsetWidth,l.classList.add("flash"));$("cfgMsg").textContent="Salvo: a busca agora traz roupas "+GEN.find(g=>g[0]===e.target.value)[1].toLowerCase()+".";toast("Salvo")};const k=keys();$("kG").value=k.g;$("kS").value=k.s;$("cfgMsg").textContent="";$("cfg").hidden=false}
 $("cfgBtn").onclick=openCfg;
 $("cfgClose").onclick=()=>$("cfg").hidden=true;
 $("cfgSave").onclick=async()=>{
@@ -1215,13 +1217,22 @@ document.addEventListener("touchstart",()=>{},{passive:true});
 function resetVP(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0}
 document.addEventListener("focusout",()=>setTimeout(resetVP,80));
 window.visualViewport&&visualViewport.addEventListener("resize",()=>setTimeout(resetVP,80));
+/* app na tela de início: ocupa a tela toda, sem faixa sobrando embaixo */
+const standalone=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
+function fitH(){
+  if(!standalone)return;let pr=document.getElementById("vhp");if(!pr){pr=document.createElement("div");pr.id="vhp";document.body.appendChild(pr)}
+  const h=Math.max(innerHeight,document.documentElement.clientHeight,pr.offsetHeight);
+  [document.documentElement,document.body].forEach(el=>el.style.setProperty("height",h+"px","important"));
+  const l=document.getElementById("verLbl");if(l)l.dataset.dbg=` · tela ${screen.height} · app ${h} · janela ${innerHeight}`;
+}
+fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-17i";
+const VER="2026-12-17j";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
 }
-document.getElementById("verLbl").textContent="Versão "+VER;document.getElementById("updBtn").onclick=e=>{e.currentTarget.innerHTML='<span class="spin"></span>Atualizando…';e.currentTarget.disabled=true;setTimeout(()=>location.replace(location.pathname+"?v="+Date.now()),150)};
+document.getElementById("verLbl").textContent="Versão "+VER+(document.getElementById("verLbl").dataset.dbg||"");document.getElementById("updBtn").onclick=e=>{e.currentTarget.innerHTML='<span class="spin"></span>Atualizando…';e.currentTarget.disabled=true;setTimeout(()=>location.replace(location.pathname+"?v="+Date.now()),150)};
 checkUpdate();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate()});
 </script>
 </body>
